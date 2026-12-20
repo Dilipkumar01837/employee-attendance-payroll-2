@@ -1,0 +1,454 @@
+import { useEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  HashRouter,
+  Link,
+  NavLink,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
+import {
+  ArrowRight,
+  ArrowRightLeft,
+  Bell,
+  CalendarDays,
+  CalendarRange,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Clock3,
+  Eye,
+  EyeOff,
+  FlaskConical,
+  LayoutGrid,
+  LogOut,
+  Menu,
+  UserCircle,
+  Users,
+  Wallet,
+  X,
+} from 'lucide-react'
+import { canManage, demoPassword, demoUsers, ist } from './domain'
+import type { Person, Data } from './domain'
+import { fixtures } from './fixtures'
+import { Avatar, Brand, Context, Empty, ErrorLine, Modal } from './ui'
+import { Landscape } from './Landscape'
+import { Overview, Holidays } from './Overview'
+import { People, Profile } from './People'
+import { Attendance } from './Attendance'
+import { Leave } from './Leave'
+import { Payroll } from './Payroll'
+import './style.css'
+
+const key = 'workforce.ui.demo.v2'
+function restore(): { data: Data; id: string } {
+  try {
+    const raw = sessionStorage.getItem(key)
+    if (raw) {
+      const { data, id } = JSON.parse(raw)
+      if (
+        [data.people, data.shifts, data.requests, data.slips].every(Array.isArray) &&
+        data.people.length
+      )
+        return { data, id }
+    }
+  } catch {
+    /* Storage is optional when opening the offline HTML. */
+  }
+  return { data: fixtures(), id: '' }
+}
+function Login({ enter, reset }: { enter: (id: string) => void; reset: () => void }) {
+  const [email, setEmail] = useState<string>(demoUsers[0].email)
+  const [password, setPassword] = useState(demoPassword)
+  const [show, setShow] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  useEffect(() => {
+    document.title = 'Sign in · WorkForce AI'
+  }, [])
+  return (
+    <main className="login">
+      <Landscape />
+      <Brand />
+      <section className="loginCard card">
+        <h1>Welcome back</h1>
+        <p>Sign in to your WorkForce AI workspace.</p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            const account = demoUsers.find((d) => d.email === email.trim().toLowerCase())
+            if (!account || password !== demoPassword)
+              return setError('Incorrect demo credentials. Select a role to fill in the form.')
+            setBusy(true)
+            setTimeout(() => enter(account.id), 180)
+          }}
+        >
+          <div>
+            <span className="label">Demo account</span>
+            <div className="roles">
+              {demoUsers.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  aria-pressed={email === d.email}
+                  onClick={() => {
+                    setEmail(d.email)
+                    setPassword(demoPassword)
+                    setError('')
+                  }}
+                >
+                  {d.role}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label>
+            Work email
+            <input
+              type="email"
+              autoComplete="off"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          <div>
+            <label htmlFor="password">Password</label>
+            <div className="password">
+              <input
+                id="password"
+                autoComplete="off"
+                required
+                type={show ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                className="icon"
+                aria-label={show ? 'Hide password' : 'Show password'}
+                onClick={() => setShow(!show)}
+              >
+                {show ? <EyeOff /> : <Eye />}
+              </button>
+            </div>
+          </div>
+          <ErrorLine text={error} />
+          <button className="primary" disabled={busy}>
+            {busy ? 'Signing in…' : 'Sign in'} <ArrowRight />
+          </button>
+        </form>
+        <small>Fictional data · Changes stay in this tab</small>
+        <button className="link reset" onClick={() => setConfirm(true)}>
+          Reset demo data
+        </button>
+      </section>
+      {confirm && (
+        <Modal title="Reset demo data?" close={() => setConfirm(false)}>
+          <p>Discard all changes made in this tab and restore the sample records.</p>
+          <footer className="row">
+            <button className="secondary" onClick={() => setConfirm(false)}>
+              Cancel
+            </button>
+            <button
+              className="primary"
+              onClick={() => {
+                reset()
+                setConfirm(false)
+                setError('')
+              }}
+            >
+              Reset data
+            </button>
+          </footer>
+        </Modal>
+      )}
+    </main>
+  )
+}
+const navigation = [
+  { path: '/', label: 'Overview', icon: LayoutGrid },
+  { path: '/people', label: 'Employees', icon: Users },
+  { path: '/attendance', label: 'Attendance', icon: Clock3 },
+  { path: '/leave', label: 'Leave', icon: CalendarRange },
+  { path: '/payroll', label: 'Payroll', icon: Wallet },
+  { path: '/holidays', label: 'Holidays', icon: CalendarDays },
+  { path: '/profile', label: 'My profile', icon: UserCircle },
+]
+function Workspace({
+  user,
+  data,
+  today,
+  exit,
+}: {
+  user: Person
+  data: Data
+  today: string
+  exit: () => void
+}) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [drawer, setDrawer] = useState(false)
+  const [drop, setDrop] = useState('')
+  const menu = useRef<HTMLDivElement>(null)
+  const top = useRef<HTMLElement>(null)
+  const toggle = (what: string) => setDrop(drop === what ? '' : what)
+  const routes = navigation.filter((n) => n.path !== '/people' || canManage(user))
+  const selected =
+    routes.find((n) => n.path === '/' + location.pathname.split('/')[1])?.label ?? 'Overview'
+  const queue = data.requests.filter(
+    (r) => r.status === 'Pending' && (canManage(user) ? r.person !== user.id : r.person === user.id),
+  )
+  const state = new URLSearchParams(location.search).get('state')
+  useEffect(() => {
+    setDrawer(false)
+    setDrop('')
+    window.scrollTo(0, 0)
+    top.current?.focus({ preventScroll: true })
+    document.title = selected + ' · WorkForce AI'
+  }, [location, selected])
+  useEffect(() => {
+    function dismiss(e: PointerEvent) {
+      if (!menu.current?.contains(e.target as Node)) setDrop('')
+    }
+    function esc(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setDrop('')
+        setDrawer(false)
+      }
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [])
+  const sidebar = (
+    <>
+      <div className="between">
+        <Brand />
+        {drawer && (
+          <button className="icon" aria-label="Close navigation" onClick={() => setDrawer(false)}>
+            <X />
+          </button>
+        )}
+      </div>
+      <nav aria-label="Workspace">
+        {routes.map(({ path, label, icon: Icon }) => (
+          <NavLink key={path} to={path}>
+            <Icon />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+      <div className="sideFoot">
+        <button onClick={exit}>
+          <ArrowRightLeft />
+          Switch account
+        </button>
+        <div>
+          <FlaskConical />
+          Demo workspace
+        </div>
+      </div>
+    </>
+  )
+  return (
+    <div className="shell">
+      <a
+        href="#content"
+        className="skip"
+        onClick={(e) => {
+          e.preventDefault()
+          top.current?.focus({ preventScroll: true })
+        }}
+      >
+        Skip to content
+      </a>
+      <aside className="sidebar">{sidebar}</aside>
+      {drawer && <Drawer close={() => setDrawer(false)}>{sidebar}</Drawer>}
+      <div className="workspace">
+        <header className="bar between">
+          <div className="row">
+            <button
+              className="mobileMenu icon"
+              aria-label="Open navigation"
+              onClick={() => setDrawer(true)}
+            >
+              <Menu />
+            </button>
+            <span className="crumb">
+              Workspace <ChevronRight />
+            </span>
+            <strong>{selected}</strong>
+          </div>
+          <div className="row actions" ref={menu}>
+            <button
+              aria-label="Notifications"
+              className="icon bell"
+              aria-expanded={drop === 'bell'}
+              onClick={() => toggle('bell')}
+            >
+              <Bell />
+              {queue.length > 0 && <i />}
+            </button>
+            <button
+              className="row account"
+              aria-expanded={drop === 'account'}
+              onClick={() => toggle('account')}
+            >
+              <Avatar person={user} />
+              <span className="accountName">
+                <strong>{user.name}</strong> <small>{user.role}</small>
+              </span>
+              <span className="srOnly">Account menu</span>
+              <ChevronDown />
+            </button>
+            {drop === 'account' && (
+              <div className="popover">
+                <Link to="/profile">
+                  <UserCircle />
+                  My profile
+                </Link>
+                <button onClick={exit}>
+                  <LogOut />
+                  Sign out
+                </button>
+              </div>
+            )}
+            {drop === 'bell' && (
+              <div className="popover alerts">
+                <h3>Notifications</h3>
+                {queue.length ? (
+                  <Link to="/leave">
+                    <CalendarRange />
+                    {queue.length} pending {queue.length === 1 ? 'request' : 'requests'}
+                    {canManage(user) ? ' to review' : ' awaiting review'}
+                  </Link>
+                ) : (
+                  <small>No pending requests.</small>
+                )}
+              </div>
+            )}
+          </div>
+        </header>
+        <main id="content" ref={top} tabIndex={-1} key={location.pathname}>
+          {state === 'loading' ? (
+            <div className="card loading" role="status">
+              Loading {selected.toLowerCase()}…
+            </div>
+          ) : state === 'error' || state === 'empty' ? (
+            <section className="card blank">
+              <Empty>
+                {state === 'error' ? 'Unable to load this page.' : 'No records are available yet.'}
+              </Empty>
+              <button
+                className="secondary"
+                onClick={() => navigate(location.pathname, { replace: true })}
+              >
+                {state === 'error' ? 'Try again' : 'Show sample records'}
+              </button>
+            </section>
+          ) : (
+            <Routes>
+              <Route path="/" element={<Overview />} />
+              {canManage(user) && (
+                <>
+                  <Route path="/people" element={<People />} />
+                  <Route path="/people/:id" element={<Profile />} />
+                </>
+              )}
+              <Route path="/attendance" element={<Attendance />} />
+              <Route path="/leave" element={<Leave />} />
+              <Route path="/payroll" element={<Payroll />} />
+              <Route path="/holidays" element={<Holidays />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          )}
+          <small className="footnote">WorkForce AI · Bengaluru · {today.slice(0, 4)} · Demo data</small>
+        </main>
+      </div>
+    </div>
+  )
+}
+function Drawer({ children, close }: { children: React.ReactNode; close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const el = ref.current!
+    el.showModal()
+    return () => el.close()
+  }, [])
+  return (
+    <dialog
+      className="drawer"
+      ref={ref}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close()
+      }}
+    >
+      <div className="sidebar">{children}</div>
+    </dialog>
+  )
+}
+function App() {
+  const [{ data, id }, save] = useState(restore)
+  const [today, setToday] = useState(() => ist().date)
+  const [toast, setToast] = useState('')
+  const go = useNavigate()
+  useEffect(() => {
+    const timer = setInterval(() => setToday(ist().date), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(key, JSON.stringify({ data, id }))
+    } catch {
+      /* Use in-memory state. */
+    }
+  }, [data, id])
+  useEffect(() => {
+    const timer = setTimeout(() => setToast(''), 3500)
+    return () => clearTimeout(timer)
+  }, [toast])
+  const user = data.people.find((p) => p.id === id && p.active)
+  function enter(id: string) {
+    save({ id, data })
+    setToast('')
+    go('/', { replace: true })
+  }
+  if (!user) return <Login enter={enter} reset={() => save({ id: '', data: fixtures() })} />
+  return (
+    <Context.Provider
+      value={{
+        user,
+        today,
+        data,
+        find: (who) => data.people.find((p) => p.id === who)!,
+        update: (next, message) => {
+          save({ id, data: next })
+          setToast(message)
+        },
+      }}
+    >
+      <Workspace user={user} data={data} today={today} exit={() => enter('')} />
+      {toast && (
+        <div className="toast" role="status">
+          <CheckCircle2 />
+          {toast}
+        </div>
+      )}
+    </Context.Provider>
+  )
+}
+createRoot(document.getElementById('root')!).render(
+  <HashRouter>
+    <App />
+  </HashRouter>,
+)
