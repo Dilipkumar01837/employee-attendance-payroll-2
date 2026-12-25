@@ -1,6 +1,7 @@
 // Proposed UI seam for the FastAPI integration owner. No network requests run in demo mode.
 // Shift mirrors the published data-engineering operational row. Slip includes supplied
 // gross/net and an optional issued identity snapshot, which the backend must supply for approval.
+// mapGeneratedPayroll in domain.ts maps the payroll module decimal-string payload to aggregate Slip.
 // Work with opaque IDs; a user ID from /auth/me must be resolved to its employee ID by the backend.
 import type { AxiosResponse } from 'axios'
 import type { Person, Request, Shift, Slip, Decision } from './domain'

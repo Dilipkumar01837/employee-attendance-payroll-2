@@ -28,14 +28,14 @@ export function Brand() {
     </div>
   )
 }
-function initials(person: Person) {
+function initials(person: Pick<Person, 'name'>) {
   return person.name
     .split(/\s+/)
     .slice(0, 2)
     .map((v) => v[0])
     .join('')
 }
-export function Avatar({ person }: { person: Person }) {
+export function Avatar({ person }: { person: Pick<Person, 'id' | 'name'> }) {
   return (
     <span
       aria-hidden="true"
@@ -48,7 +48,7 @@ export function Avatar({ person }: { person: Person }) {
     </span>
   )
 }
-export function Identity({ person }: { person: Person }) {
+export function Identity({ person }: { person: Pick<Person, 'id' | 'name'> }) {
   return (
     <span className="identity">
       <Avatar person={person} />

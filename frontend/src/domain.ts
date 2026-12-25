@@ -53,19 +53,103 @@ export type Request = {
   reason: string
   status: Decision
 } & ({ kind: LeaveType } | { kind: 'Correction'; start: string; end: string })
-export type Slip = {
+type SlipBase = {
   id: string
   person: string
   issuedTo?: Pick<Person, 'name' | 'dept' | 'title'>
   month: string
   basic: number
-  housing: number
-  allowance: number
   gross: number
-  pension: number
-  tax: number
   net: number
   status: 'Draft' | 'Reviewed' | 'Approved'
+}
+export type Slip = SlipBase &
+  (
+    | { breakdown?: 'detailed'; housing: number; allowance: number; pension: number; tax: number }
+    | {
+        breakdown: 'aggregate'
+        allowances: number
+        deductions: number
+        issuedName: string
+        generatedAt: string
+      }
+  )
+export type GeneratedPayroll = {
+  employee_id: string
+  employee_name: string
+  payroll_month: string
+  basic_salary: string
+  allowances: string
+  gross_salary: string
+  deductions: string
+  net_salary: string
+  generated_at: string
+}
+export type PayrollMetadata = Pick<SlipBase, 'id' | 'status' | 'issuedTo'>
+
+const payrollMonths = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+function paise(n: number): number | null {
+  if (!Number.isFinite(n) || n < 0) return null
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(n))
+  if (!match) return null
+  const cents = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'))
+  return Number.isSafeInteger(cents) ? cents : null
+}
+function suppliedMoney(value: string): number {
+  // The generator supplies canonical two-decimal strings, not JS floats.
+  if (typeof value !== 'string' || !/^\d+\.\d{2}$/.test(value))
+    throw Error('Invalid supplied payroll amount.')
+  const [rupees, fraction] = value.split('.')
+  const expected = Number(rupees) * 100 + Number(fraction)
+  const amount = Number(value)
+  if (!Number.isSafeInteger(expected) || paise(amount) !== expected)
+    throw Error('Supplied payroll amount exceeds supported precision.')
+  return amount
+}
+function payrollMonth(value: string): string {
+  if (/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return value
+  const match = /^([A-Za-z]+)-(\d{4})$/.exec(value)
+  const index = match ? payrollMonths.indexOf(match[1]) : -1
+  if (!match || index < 0) throw Error('Invalid supplied payroll month.')
+  return match[2] + '-' + pad(index + 1)
+}
+// Presentation-only mapping. Authentication, approval, IDs and snapshots must be supplied by the API.
+export function mapGeneratedPayroll(row: GeneratedPayroll, meta: PayrollMetadata): Slip {
+  if (
+    !row.employee_id?.trim() ||
+    !row.employee_name?.trim() ||
+    !meta.id?.trim() ||
+    !['Draft', 'Reviewed', 'Approved'].includes(meta.status)
+  )
+    throw Error('Missing payroll identity or workflow metadata.')
+  if (meta.issuedTo && meta.issuedTo.name !== row.employee_name)
+    throw Error('Issued employee name does not match the payroll record.')
+  return {
+    ...meta,
+    breakdown: 'aggregate',
+    person: row.employee_id,
+    issuedName: row.employee_name,
+    generatedAt: row.generated_at,
+    month: payrollMonth(row.payroll_month),
+    basic: suppliedMoney(row.basic_salary),
+    allowances: suppliedMoney(row.allowances),
+    deductions: suppliedMoney(row.deductions),
+    gross: suppliedMoney(row.gross_salary),
+    net: suppliedMoney(row.net_salary),
+  }
 }
 export type Data = { people: Person[]; shifts: Shift[]; requests: Request[]; slips: Slip[] }
 export const demoUsers = [
@@ -116,7 +200,12 @@ export function duration(start: string | null, end?: string | null) {
   const m = Math.floor(Math.max(0, secs(end) - secs(start)) / 60)
   return Math.floor(m / 60) + 'h ' + pad(m % 60) + 'm'
 }
-export const money = (n: number) => '₹' + n.toLocaleString('en-IN')
+export const money = (n: number) =>
+  '₹' +
+  n.toLocaleString('en-IN', {
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })
 const holidays: Record<string, string> = {
   '01-01': 'New Year’s Day',
   '01-26': 'Republic Day',
@@ -299,14 +388,25 @@ export function validatePerson(p: Person, people: Person[], today: string) {
   if (!p.joined || p.joined > today) return 'Choose a joining date on or before today.'
   return ''
 }
+export function statementDeductions(s: Slip) {
+  if (s.breakdown === 'aggregate') return s.deductions
+  const pension = paise(s.pension),
+    tax = paise(s.tax)
+  return pension === null || tax === null ? NaN : (pension + tax) / 100
+}
 export function statementReady(s: Slip) {
-  const amounts = [s.basic, s.housing, s.allowance, s.gross, s.pension, s.tax, s.net]
-  // Published dataset uses whole INR. Decimal/paise rules remain with payroll and backend.
-  return (
-    amounts.every((n) => Number.isSafeInteger(n) && n >= 0) &&
-    s.gross === s.basic + s.housing + s.allowance &&
-    s.net === s.gross - s.pension - s.tax
-  )
+  const components =
+    s.breakdown === 'aggregate'
+      ? [s.basic, s.allowances, s.deductions, s.gross, s.net]
+      : [s.basic, s.housing, s.allowance, s.pension, s.tax, s.gross, s.net]
+  if (!components.every((n) => paise(n) !== null)) return false
+  const cents = components.map((n) => paise(n)!)
+  if (s.breakdown === 'aggregate') {
+    const [basic, allowances, deductions, gross, net] = cents
+    return basic + allowances === gross && gross - deductions === net
+  }
+  const [basic, housing, allowance, pension, tax, gross, net] = cents
+  return basic + housing + allowance === gross && gross - pension - tax === net
 }
 export function visibleSlips(data: Data, user: Person) {
   return data.slips.filter((s) => canManage(user) || (s.person === user.id && s.status === 'Approved'))

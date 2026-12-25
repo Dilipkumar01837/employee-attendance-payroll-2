@@ -24,7 +24,9 @@ Open the local URL shown by Vite. For an offline demonstration, run `npm run dem
 
 The attendance and payroll screens now match the published data-engineering field vocabulary. Leave, absence and incomplete shifts have distinct labels; recorded hours and supplied gross pay are shown directly. HR and Admin can filter team attendance and payroll by department. Statements missing a snapshot or containing unreconciled totals cannot be reviewed or downloaded in the demo. See the [teammate contract review](docs/CONTRACT.md). No teammate modules are bundled or invoked.
 
-This release uses a versioned demo storage key (v3) for the new record shape. Previous v2 fictional tab state is left untouched; the updated demo begins with new sample records.
+The payroll UI also accepts the published payroll-cloud generator format: decimal-string amounts, combined allowances and deductions, and named months. The November sample demonstrates decimal values in the table, statement and sample PDF. The browser does not run the payroll calculator or issue payments.
+
+This release uses a versioned demo storage key (v4) for the new record shape. Previous v3 fictional tab state is left untouched; the updated demo begins with new sample records.
 
 ## Demonstrate the workflows
 

@@ -1,4 +1,4 @@
-import { demoUsers, ist, offset, pad, shiftMonth, workday } from './domain.ts'
+import { demoUsers, ist, offset, pad, shiftMonth, workday, mapGeneratedPayroll } from './domain.ts'
 import type { Data, Person, Shift, Slip, Request } from './domain.ts'
 
 export const departments = ['Engineering', 'People', 'Design', 'Operations', 'Marketing', 'Finance']
@@ -114,6 +114,30 @@ export function fixtures(today = ist().date): Data {
         allowance = 8500,
         pension = 2400,
         tax = 3100
+      if (i === 0 && n === 1) {
+        // Synthetic payload shaped like the teammate generator; approval is explicitly demo metadata.
+        slips.push(
+          mapGeneratedPayroll(
+            {
+              employee_id: p.id,
+              employee_name: p.name,
+              payroll_month: month,
+              basic_salary: '40000.25',
+              allowances: '24500.30',
+              gross_salary: '64500.55',
+              deductions: '5500.10',
+              net_salary: '59000.45',
+              generated_at: month + '-28T10:00:00',
+            },
+            {
+              id: p.id + '-' + month,
+              status: 'Approved',
+              issuedTo: { name: p.name, dept: p.dept, title: p.title },
+            },
+          ),
+        )
+        continue
+      }
       slips.push({
         person: p.id,
         issuedTo: { name: p.name, dept: p.dept, title: p.title },

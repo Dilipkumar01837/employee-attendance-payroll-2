@@ -49,7 +49,17 @@ Example monthly statement, using whole INR for this fixture
 {"id":"WF-101-2026-12","person":"WF-101","issuedTo":{"name":"Ananya Rao","dept":"Design","title":"Product Designer"},"month":"2026-12","basic":40000,"housing":16000,"allowance":8500,"gross":64500,"pension":2400,"tax":3100,"net":59000,"status":"Draft"}
 ```
 
-The issued identity is a snapshot and is optional in the incoming UI type because the generator does not supply it. The view identifies the missing snapshot and disables sample review/approval and PDF export until complete. Both gross and net come from the supplied statement. With the published whole-INR fixture format, the UI flags inconsistent statements and disables these actions instead of replacing the supplied values. This is a local presentation safeguard, not production payroll validation. Production totals, currency precision, payroll generation and rounding belong to the payroll service. Confirm whether the wire format will use decimal strings or integer paise. The server must check ownership and approval status before returning a PDF.
+The complete issued identity snapshot is optional in the incoming UI type because the generator provides only the employee ID and name. The view identifies the missing snapshot and disables sample review/approval and PDF export until complete. Both gross and net come from the supplied statement. The UI checks supplied values at paise precision and flags inconsistent statements and disables these actions instead of replacing the supplied values. This is a local presentation safeguard, not production payroll validation. Production totals, currency precision, payroll generation and rounding belong to the payroll service. The payroll generator supplies two-decimal INR strings; confirm their transport and the canonical schema with the integration owner. The server must check ownership and approval status before returning a PDF.
+
+## Payroll-cloud handoff
+
+Reviewed the [payroll calculator](https://github.com/Dilipkumar01837/employee-attendance-payroll-2/blob/7be5c5be6df793b3b0ed1bb2ac9c8e7fb0a242fc/payroll/calculator.py) and [JSON payslip generator](https://github.com/Dilipkumar01837/employee-attendance-payroll-2/blob/7be5c5be6df793b3b0ed1bb2ac9c8e7fb0a242fc/payslips/generator.py), which use Python Decimal and return aggregate salary fields. The source also includes calculator and JSON tests and Docker configuration; no running HTTP API or server-issued PDF is established by this branch.
+
+```json
+{"employee_id":"EMP002","employee_name":"Rahul","payroll_month":"January-2027","basic_salary":"30000.25","allowances":"5000.30","gross_salary":"35000.55","deductions":"2000.10","net_salary":"33000.45","generated_at":"2027-01-31T10:00:00"}
+```
+
+`mapGeneratedPayroll(row, meta)` in domain.ts is a presentation mapper for this shape. It preserves opaque employee IDs, requires explicit server-owned record ID and status, validates the two-decimal representation, and normalizes English Month-YYYY or YYYY-MM to YYYY-MM for the month filter. It does not round salary, convert the unzoned generation timestamp, invent approval, generate payroll or split combined amounts into PF, tax or housing. The UI shows aggregate fields as supplied and checks reconciliation in integer paise; detailed data-engineering fixtures remain supported. The integration owner must supply the complete issued employee snapshot and permissions, reconcile the canonical IDs, and map actual endpoints. Sample PDF export remains local demonstration only; the generator emits JSON, not a PDF. Duplicate handling and all payroll rules remain server responsibilities.
 
 ## Published teammate contracts reviewed on 25 December 2026
 

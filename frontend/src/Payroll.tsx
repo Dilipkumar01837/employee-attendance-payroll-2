@@ -1,11 +1,27 @@
 import { useState } from 'react'
 import { Download, FileText } from 'lucide-react'
-import { advanceSlip, canManage, money, monthLabel, visibleSlips, statementReady } from './domain'
+import {
+  advanceSlip,
+  canManage,
+  money,
+  monthLabel,
+  visibleSlips,
+  statementReady,
+  statementDeductions,
+} from './domain'
 import { departments } from './fixtures'
 import type { Person, Slip } from './domain'
 import { ErrorLine, Grid, Heading, Identity, Modal, SearchBox, Status, Tabs, useApp } from './ui'
 
 function breakdown(s: Slip): [string, number][] {
+  if (s.breakdown === 'aggregate')
+    return [
+      ['Basic salary', s.basic],
+      ['Total allowances', s.allowances],
+      ['Gross earnings', s.gross],
+      ['Total deductions', -s.deductions],
+      ['Net pay', s.net],
+    ]
   return [
     ['Basic salary', s.basic],
     ['Housing allowance', s.housing],
@@ -16,7 +32,7 @@ function breakdown(s: Slip): [string, number][] {
     ['Net pay', s.net],
   ]
 }
-async function download(s: Slip, p: Person) {
+async function download(s: Slip, p: Pick<Person, 'id' | 'name' | 'dept' | 'title'>) {
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
   const pdf = await PDFDocument.create()
   pdf.setTitle('Sample payslip ' + s.id)
@@ -50,7 +66,7 @@ async function download(s: Slip, p: Person) {
       thickness: 0.7,
       color: rgb(0.82, 0.86, 0.85),
     })
-    const highlight = index === 3 || index === 6
+    const highlight = label === 'Gross earnings' || label === 'Net pay'
     text(label, 48, y, 14, highlight)
     text(n.toLocaleString('en-IN', { minimumFractionDigits: 2 }), 547, y, 14, highlight, true)
   })
@@ -64,9 +80,17 @@ async function download(s: Slip, p: Person) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
+function payrollIdentity(s: Slip, current?: Person) {
+  return {
+    id: s.person,
+    name: (s.breakdown === 'aggregate' ? s.issuedName : s.issuedTo?.name) ?? current?.name ?? s.person,
+    dept: s.issuedTo?.dept ?? current?.dept ?? '',
+    title: s.issuedTo?.title ?? current?.title ?? '',
+  }
+}
 function Statement({ slip: s, close }: { slip: Slip; close: () => void }) {
   const { user, find, data, update } = useApp()
-  const employee = { ...find(s.person), ...s.issuedTo }
+  const employee = payrollIdentity(s, find(s.person))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const ready = statementReady(s) && !!s.issuedTo
@@ -89,10 +113,13 @@ function Statement({ slip: s, close }: { slip: Slip; close: () => void }) {
           </div>
         ))}
       </dl>
+      {s.breakdown === 'aggregate' && (
+        <small>Combined allowances and deductions as supplied. No component split was provided.</small>
+      )}
       <small>Fictional demo amounts in INR. No payment is issued.</small>
       {!s.issuedTo && (
         <p className="warning">
-          Issued identity is missing. Current directory details are shown for reference.
+          Issued identity is missing. Available employee details are shown for reference.
         </p>
       )}
       {!statementReady(s) && (
@@ -167,8 +194,10 @@ export function Payroll() {
       (!month || month === s.month) &&
       (!team ||
         ((!status || status === s.status) &&
-          (!department || find(s.person).dept === department) &&
-          (find(s.person).name + ' ' + s.person).toLowerCase().includes(query.trim().toLowerCase()))),
+          (!department || payrollIdentity(s, find(s.person)).dept === department) &&
+          (payrollIdentity(s, find(s.person)).name + ' ' + s.person)
+            .toLowerCase()
+            .includes(query.trim().toLowerCase()))),
   )
   return (
     <>
@@ -243,10 +272,10 @@ export function Payroll() {
             'Payslip',
           ]}
           render={(s) => [
-            ...(team ? [<Identity person={find(s.person)} />] : []),
+            ...(team ? [<Identity person={payrollIdentity(s, find(s.person))} />] : []),
             monthLabel(s.month),
             money(s.gross),
-            money(s.tax + s.pension),
+            money(statementDeductions(s)),
             <strong>{money(s.net)}</strong>,
             <Status value={s.status} />,
             <button className="link" onClick={() => select(s)}>

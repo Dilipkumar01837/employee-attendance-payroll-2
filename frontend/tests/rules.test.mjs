@@ -18,6 +18,8 @@ import {
   attendanceStatus,
   recordedHours,
   statementReady,
+  mapGeneratedPayroll,
+  statementDeductions,
   nextDemoEmployeeId,
 } from '../src/domain.ts'
 
@@ -204,4 +206,44 @@ test('recorded payroll totals stay authoritative and incomplete statements canno
 test('demo onboarding does not coerce or collide with IDs from either teammate generator', () => {
   const people = [{ id: 'WF-101' }, { id: 'WF-000101' }, { id: 'opaque-id' }, { id: 'DEMO-EMP-1' }]
   assert.equal(nextDemoEmployeeId(people), 'DEMO-EMP-2')
+})
+
+test('published aggregate payroll maps exact decimal strings and month without inferring approval', () => {
+  const row = {
+    employee_id: 'EMP002',
+    employee_name: 'Rahul',
+    payroll_month: 'January-2027',
+    basic_salary: '30000.25',
+    allowances: '5000.30',
+    gross_salary: '35000.55',
+    deductions: '2000.10',
+    net_salary: '33000.45',
+    generated_at: '2027-01-31T10:00:00',
+  }
+  const s = mapGeneratedPayroll(row, { id: 'record-1', status: 'Draft' })
+  assert.equal(s.person, 'EMP002')
+  assert.equal(s.month, '2027-01')
+  assert.equal(s.status, 'Draft')
+  assert.equal(s.issuedTo, undefined)
+  assert.equal(s.gross, 35000.55)
+  assert.equal(s.net, 33000.45)
+  assert.equal(statementDeductions(s), 2000.1)
+  assert.equal(statementReady(s), true)
+  assert.equal(statementReady({ ...s, net: 33000.46 }), false)
+  assert.throws(() => advanceSlip({ ...data, slips: [s] }, hr, s.id))
+  for (const patch of [
+    { basic_salary: '1.001' },
+    { deductions: 'NaN' },
+    { payroll_month: 'SomeMonth-2027' },
+    { net_salary: '-1.00' },
+  ])
+    assert.throws(() => mapGeneratedPayroll({ ...row, ...patch }, { id: 'record-1', status: 'Draft' }))
+  assert.throws(() => mapGeneratedPayroll(row, { id: 'record-1', status: undefined }))
+  assert.throws(() =>
+    mapGeneratedPayroll(row, {
+      id: 'record-1',
+      status: 'Draft',
+      issuedTo: { name: 'Wrong', dept: 'Finance', title: 'Test' },
+    }),
+  )
 })

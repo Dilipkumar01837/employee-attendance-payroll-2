@@ -43,7 +43,7 @@ import { Leave } from './Leave'
 import { Payroll } from './Payroll'
 import './style.css'
 
-const key = 'workforce.ui.demo.v3'
+const key = 'workforce.ui.demo.v4'
 function restore(): { data: Data; id: string } {
   try {
     const raw = sessionStorage.getItem(key)

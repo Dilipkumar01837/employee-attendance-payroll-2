@@ -297,7 +297,7 @@ test('an incomplete statement shows the supplied amount and blocks payroll actio
 }) => {
   await enter(p, 'HR')
   await p.evaluate(() => {
-    const key = 'workforce.ui.demo.v3'
+    const key = 'workforce.ui.demo.v4'
     const demo = JSON.parse(sessionStorage.getItem(key)!)
     demo.data.slips[0].gross = 64501
     delete demo.data.slips[0].issuedTo
@@ -312,5 +312,29 @@ test('an incomplete statement shows the supplied amount and blocks payroll actio
   await expect(dialog).toContainText('Issued identity is missing')
   await expect(button(p, 'Mark reviewed')).toHaveCount(0)
   await expect(button(p, 'Download PDF')).toHaveCount(0)
+  await fits(p)
+})
+
+test('aggregate payroll displays supplied decimal totals without invented component splits', async ({
+  page: p,
+}) => {
+  await enter(p)
+  await nav(p, 'Payroll')
+  await p.getByLabel('Payroll month').selectOption('2026-11')
+  await expect(p.getByRole('row').filter({ hasText: 'November 2026' })).toContainText('₹64,500.55')
+  await button(p, 'View').click()
+  const dialog = p.getByRole('dialog')
+  await expect(dialog).toContainText('Total allowances')
+  await expect(dialog).toContainText('₹24,500.30')
+  await expect(dialog).toContainText('Total deductions')
+  await expect(dialog).toContainText('₹59,000.45')
+  await expect(dialog).not.toContainText('Provident fund')
+  await expect(dialog).not.toContainText('Housing allowance')
+  const dl = p.waitForEvent('download')
+  await button(p, 'Download PDF').click()
+  const file = await dl
+  expect(file.suggestedFilename()).toBe('Sample-payslip-WF-101-2026-11.pdf')
+  expect(await file.failure()).toBeNull()
+  if (evidence) await file.saveAs(resolve(evidence, test.info().project.name + '-aggregate.pdf'))
   await fits(p)
 })
