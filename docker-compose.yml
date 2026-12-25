@@ -1,0 +1,8 @@
+services:
+  payroll:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: payroll-cloud
+    container_name: payroll-compose
+    restart: "no"
