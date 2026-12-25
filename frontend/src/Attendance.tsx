@@ -1,6 +1,15 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { canManage, clock, dateLabel, duration, offset } from './domain'
+import {
+  canManage,
+  clock,
+  dateLabel,
+  recordedHours,
+  offset,
+  attendanceStatus,
+  isWorkedRecord,
+} from './domain'
+import { departments } from './fixtures'
 import type { Shift } from './domain'
 import {
   ErrorLine,
@@ -19,7 +28,7 @@ import { validateRequest } from './domain'
 
 function Correction({ shift, close }: { shift: Shift; close: () => void }) {
   const { data, user, today, update } = useApp()
-  const [start, setStart] = useState(shift.start.slice(0, 5))
+  const [start, setStart] = useState(shift.start?.slice(0, 5) ?? '')
   const [end, setEnd] = useState(shift.end?.slice(0, 5) ?? '')
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
@@ -29,7 +38,7 @@ function Correction({ shift, close }: { shift: Shift; close: () => void }) {
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (start === shift.start.slice(0, 5) && end === shift.end?.slice(0, 5))
+          if (start === (shift.start?.slice(0, 5) ?? '') && end === (shift.end?.slice(0, 5) ?? ''))
             return setError('Change at least one time before submitting.')
           const req = {
             id: 'CR-' + Date.now(),
@@ -78,14 +87,16 @@ export function Attendance() {
   const [params, setParams] = useSearchParams()
   const team = canManage(user) && params.get('team') === '1'
   const [query, setQuery] = useState('')
+  const [department, setDepartment] = useState('')
   const [month, setMonth] = useState('')
   const [status, setStatus] = useState('')
   const [shift, setShift] = useState<Shift | null>(null)
-  const state = (s: Shift) => (s.end ? 'Present' : s.date === today ? 'Working' : 'Incomplete')
+  const state = (s: Shift) => attendanceStatus(s, today)
   const matches = (s: Shift) =>
     !team
       ? s.person === user.id
-      : (find(s.person).name + ' ' + s.person).toLowerCase().includes(query.trim().toLowerCase())
+      : (!department || find(s.person).dept === department) &&
+        (find(s.person).name + ' ' + s.person).toLowerCase().includes(query.trim().toLowerCase())
   const items = data.shifts
     .filter((s) => matches(s) && s.date.startsWith(month) && (!status || state(s) === status))
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -102,6 +113,7 @@ export function Attendance() {
           select={(v) => {
             setParams(v === 'Team records' ? { team: '1' } : {})
             setQuery('')
+            setDepartment('')
             setMonth('')
             setStatus('')
           }}
@@ -116,8 +128,10 @@ export function Attendance() {
             <dl>
               {[
                 ['Days recorded', recent.length],
-                ['Completed shifts', recent.filter((s) => s.end).length],
-                ['Missing check-outs', recent.filter((s) => state(s) === 'Incomplete').length],
+                ['Completed shifts', recent.filter((s) => state(s) === 'Present').length],
+                ['Incomplete records', recent.filter((s) => state(s) === 'Incomplete').length],
+                ['On leave', recent.filter((s) => s.state === 'leave').length],
+                ['Absent', recent.filter((s) => s.state === 'absent').length],
               ].map(([label, value]) => (
                 <div className="between" key={label}>
                   <dt>{label}</dt>
@@ -135,6 +149,18 @@ export function Attendance() {
           ) : (
             <h2>Attendance history</h2>
           )}
+          {team && (
+            <select
+              aria-label="Attendance department"
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+            >
+              <option value="">All departments</option>
+              {departments.map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+          )}
           <select aria-label="Month" value={month} onChange={(e) => setMonth(e.target.value)}>
             <option value="">All months</option>
             {available.map((m) => (
@@ -148,18 +174,20 @@ export function Attendance() {
             <option>Present</option>
             <option>Incomplete</option>
             <option>Working</option>
+            <option>On leave</option>
+            <option>Absent</option>
           </select>
         </div>
         <Grid
           items={items}
-          id={(s) => s.person + s.date}
-          resetKey={query + month + status + team}
+          id={(s) => s.record_id}
+          resetKey={query + month + status + team + department}
           headers={[
             ...(team ? ['Employee'] : []),
             'Date',
             'Check-in',
             'Check-out',
-            'Hours',
+            'Recorded hours',
             'Status',
             ...(!team ? ['Correction'] : []),
           ]}
@@ -168,11 +196,11 @@ export function Attendance() {
             dateLabel(s.date),
             clock(s.start),
             clock(s.end),
-            duration(s.start, s.end),
+            recordedHours(s),
             <Status value={state(s)} />,
             ...(!team
               ? [
-                  s.date === today ? (
+                  s.date >= today || !isWorkedRecord(s) ? (
                     '—'
                   ) : data.requests.some(
                       (r) =>

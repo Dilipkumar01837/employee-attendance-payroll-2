@@ -27,8 +27,10 @@ Example employee response
 Example attendance response
 
 ```json
-{"person":"WF-101","date":"2026-12-18","start":"09:04","end":"18:10"}
+{"record_id":"R000000001","person":"WF-000101","date":"2025-12-18","state":"closed","start":"09:04","end":"18:10","working_hours":9.1}
 ```
+
+The attendance view now accepts `record_id`, explicit `state` and nullable `start`, `end` and `working_hours` from the published data-engineering dictionary. The table uses record IDs as stable keys and displays supplied recorded hours. It displays leave and absence separately with no clock values. An older ongoing record or a closed shift missing a valid clock pair displays as incomplete. Corrections in the demo apply to worked records only. Raw rejected and duplicate ETL observations belong in the data-quality handoff and should not silently appear as canonical attendance.
 
 Example employee submissions
 
@@ -44,14 +46,27 @@ Send each request separately. Derive the employee and permissions from the authe
 Example monthly statement, using whole INR for this fixture
 
 ```json
-{"id":"WF-101-2026-12","person":"WF-101","issuedTo":{"name":"Ananya Rao","dept":"Design","title":"Product Designer"},"month":"2026-12","basic":40000,"housing":16000,"allowance":8500,"pension":2400,"tax":3100,"net":59000,"status":"Draft"}
+{"id":"WF-101-2026-12","person":"WF-101","issuedTo":{"name":"Ananya Rao","dept":"Design","title":"Product Designer"},"month":"2026-12","basic":40000,"housing":16000,"allowance":8500,"gross":64500,"pension":2400,"tax":3100,"net":59000,"status":"Draft"}
 ```
 
-The issued identity is a snapshot. The UI reads net pay from the sample statement. Production totals, currency precision, payroll generation and rounding belong to the payroll service. Confirm whether the wire format will use decimal strings or integer paise. The server must check ownership and approval status before returning a PDF.
+The issued identity is a snapshot and is optional in the incoming UI type because the generator does not supply it. The view identifies the missing snapshot and disables sample review/approval and PDF export until complete. Both gross and net come from the supplied statement. With the published whole-INR fixture format, the UI flags inconsistent statements and disables these actions instead of replacing the supplied values. This is a local presentation safeguard, not production payroll validation. Production totals, currency precision, payroll generation and rounding belong to the payroll service. Confirm whether the wire format will use decimal strings or integer paise. The server must check ownership and approval status before returning a PDF.
+
+## Published teammate contracts reviewed on 25 December 2026
+
+| Source | What is available | Frontend handoff |
+| --- | --- | --- |
+| [Data engineering dictionary and README](https://github.com/Dilipkumar01837/employee-attendance-payroll-2/tree/9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5/data_engineering) | Fictional employee and operational attendance/leave/payroll records, ETL, MongoDB access helpers, PostgreSQL reporting and PySpark comparison source | Match field names, explicit states/nulls, statement totals, and six department labels. Team attendance and payroll offer department filters. |
+| [ML backend integration handoff](https://github.com/Dilipkumar01837/employee-attendance-payroll-2/blob/28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d/ml/docs/backend_integration.md) | Python inference functions, model training, tests and proposed POST /api/ml/forecast and /api/ml/validate-record | Preserve the service boundary. Forecasting needs three consecutive completed department months, net INR, headcount and a fractional attendance rate. Record validation needs record_id, date, state, nullable HH:MM clocks and hours, and a server-computed duplicate flag. Advisory responses require the model version and disclaimer. No browser model execution or automatic payroll/disciplinary action. |
+
+The ML generator uses IDs such as WF-101; the data-engineering generator uses IDs such as WF-000101. The same suffix or seed does not establish that the records refer to the same fictional employee. Preserve IDs as opaque exact strings. Do not join by suffix or coerce them to numbers. Demo-created directory IDs use a separate namespace; real IDs come from the backend. The user identity and employee identity also differ in the data-engineering users table (employee_id is the link).
+
+Operational attendance reporting uses the accepted-row denominator from data engineering, which omits quarantined records. It differs from the ML simulator's schedule/calendar and duplicate policy. Confirm a canonical dataset and denominator before connecting the models. Do not infer missing attendance from the absence of a row or display an uncalibrated review score as a probability of wrongdoing. Generated ML artifacts/reports are intentionally ignored by Git; the repository contains code and documented demonstration results, not a running inference service.
+
+Sanjhana still owns all real endpoint wiring, authorization and the canonical data/session boundary. Vanishree owns AI interfaces and analytics charts; Rakshitha owns payroll calculation, testing and cloud. The frontend retains its existing demo with compatible types and no external calls.
 
 ## Integration checklist
 
-1. Confirm role spelling, page numbering and error structure. The proposed list shape is `{items, total, page, pageSize}` with a one-based contract. The demo paginates local arrays.
+1. Confirm canonical employee/user ID mapping, role spelling, page numbering and error structure. The proposed list shape is `{items, total, page, pageSize}` with a one-based contract. The demo paginates local arrays.
 2. Replace the demo identity and storage at the workspace boundary. Use the authenticated user and server-scoped collections. Disable demo credentials and account switching in a live environment.
 3. Map 401 to sign-in, 403 to denied access, 409 to a conflict message and 422 to validated fields. On retry, reload authoritative state before resubmitting a write.
 4. Confirm the company calendar, balances, pending-leave reservations, check-out policy, archive behavior and pay approval permissions. Keep server authorization independent of route visibility.

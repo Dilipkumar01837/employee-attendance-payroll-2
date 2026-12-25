@@ -37,7 +37,13 @@ function initials(person: Person) {
 }
 export function Avatar({ person }: { person: Person }) {
   return (
-    <span aria-hidden="true" className={'avatar tone' + (Number(person.id.slice(3)) % 5)}>
+    <span
+      aria-hidden="true"
+      className={
+        'avatar tone' +
+        Array.from(person.id).reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) % 5, 0)
+      }
+    >
       {initials(person)}
     </span>
   )

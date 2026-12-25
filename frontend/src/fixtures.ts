@@ -65,13 +65,32 @@ export function fixtures(today = ist().date): Data {
   const shifts: Shift[] = []
   for (const [index, date] of past.entries())
     for (const [i, p] of people.entries()) {
-      if (requests.some((r) => r.person === p.id && r.from === date)) continue
+      const record_id = 'DEMO-' + p.id + '-' + date
+      const leave = requests.some((r) => r.person === p.id && r.from === date)
+      const absent = index === 7 && i === 0
+      if (leave || absent) {
+        shifts.push({
+          record_id,
+          person: p.id,
+          date,
+          state: leave ? 'leave' : 'absent',
+          start: null,
+          end: null,
+          working_hours: null,
+        })
+        continue
+      }
       const mins = (i * 7 + index * 17 + 4) % 29
+      const endMinute = (mins + index * 5 + 6) % 45
+      const incomplete = index === 4 && i === 0
       shifts.push({
+        record_id,
         person: p.id,
         date,
+        state: 'closed',
         start: '09:' + pad(mins),
-        end: index === 4 && i === 0 ? undefined : '18:' + pad((mins + index * 5 + 6) % 45),
+        end: incomplete ? null : '18:' + pad(endMinute),
+        working_hours: incomplete ? null : Math.round((9 + (endMinute - mins) / 60) * 100) / 100,
       })
     }
   requests.push({
@@ -103,6 +122,7 @@ export function fixtures(today = ist().date): Data {
         basic,
         housing,
         allowance,
+        gross: basic + housing + allowance,
         pension,
         tax,
         net: basic + housing + allowance - pension - tax,

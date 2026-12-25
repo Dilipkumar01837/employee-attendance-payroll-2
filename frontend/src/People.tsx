@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Pencil, UserPlus, Archive, ArchiveRestore } from 'lucide-react'
-import { canManage, dateLabel, demoUsers, validatePerson } from './domain'
+import { canManage, dateLabel, demoUsers, validatePerson, nextDemoEmployeeId } from './domain'
 import type { Person } from './domain'
 import { departments } from './fixtures'
 import {
@@ -25,7 +25,7 @@ function Editor({ person, close }: { person?: Person; close: () => void }) {
     person ?? {
       name: '',
       email: '',
-      id: 'WF-' + (Math.max(...data.people.map((x) => +x.id.slice(3))) + 1),
+      id: nextDemoEmployeeId(data.people),
       role: 'Employee',
       title: '',
       dept: departments[0],
@@ -159,7 +159,7 @@ export function People() {
         </div>
         <Grid
           items={list}
-          resetKey={query + dept + status}
+          resetKey={JSON.stringify([query, dept, status, data.people.length])}
           id={(p) => p.id}
           headers={['Employee', 'Department', 'Job title', 'Access', 'Profile']}
           render={(p) => [

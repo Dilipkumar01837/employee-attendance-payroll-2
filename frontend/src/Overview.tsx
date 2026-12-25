@@ -16,7 +16,8 @@ import {
   canManage,
   clock,
   dateLabel,
-  duration,
+  recordedHours,
+  attendanceStatus,
   ist,
   onLeave,
   punch,
@@ -36,8 +37,10 @@ export function TimeCard() {
     return () => clearInterval(t)
   }, [])
   const shift = data.shifts.find((s) => s.person === user.id && s.date === today)
-  const away = onLeave(data, user.id, today)
-  const done = !!shift?.end
+  const away = shift?.state === 'leave' || onLeave(data, user.id, today)
+  const status = shift && attendanceStatus(shift, today)
+  const done = status === 'Present'
+  const blocked = shift && status !== 'Working' && !done
   function act() {
     try {
       update(
@@ -67,21 +70,24 @@ export function TimeCard() {
           {away
             ? 'On approved leave'
             : done
-              ? 'Worked ' + duration(shift.start, shift.end) + ' today'
-              : shift
-                ? 'Checked in at ' + clock(shift.start)
-                : 'You haven’t checked in yet.'}
+              ? 'Worked ' + recordedHours(shift!) + ' today'
+              : blocked
+                ? 'Attendance already recorded. Contact HR to review.'
+                : shift
+                  ? 'Checked in at ' + clock(shift.start)
+                  : 'You haven’t checked in yet.'}
         </p>
         {!away &&
+          !blocked &&
           (!done ? (
-            <button className="primary" onClick={act} disabled={shift && now <= shift.start}>
+            <button className="primary" onClick={act} disabled={!!shift?.start && now <= shift.start}>
               {shift ? <LogOut /> : <LogIn />}
               {shift ? 'Check out' : 'Check in'}
             </button>
           ) : (
             <span className="row done">
               <Check />
-              Checked out at {clock(shift.end)}
+              Checked out at {clock(shift?.end)}
             </span>
           ))}
         <ErrorLine text={error} />
@@ -199,8 +205,8 @@ function Recent() {
           <strong>{dateLabel(s.date, { day: 'numeric', month: 'short' })}</strong>,
           clock(s.start),
           clock(s.end),
-          duration(s.start, s.end),
-          <Status value={s.end ? 'Present' : s.date === today ? 'Working' : 'Incomplete'} />,
+          recordedHours(s),
+          <Status value={attendanceStatus(s, today)} />,
         ]}
       />
     </section>

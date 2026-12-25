@@ -1,14 +1,14 @@
 # Frontend verification
 
-Checked on 20 December 2026 with Node.js 24.24.0 and Chromium 158.0.8127.0, using fictional, tab-local data. The browser tests set a reproducible clock on 20 December and move it forward to test check-out. Screenshots show the test clock.
+Checked on 25 December 2026 with Node.js 24.24.0 and Chromium 158.0.8127.0, using fictional, tab-local data. The browser tests set a reproducible clock on 20 December and move it forward to test check-out. Screenshots show the test clock.
 
 | Check | Result |
 | --- | --- |
 | TypeScript and Vite production build | Passed |
 | Single-file offline build | Passed |
-| Node rule tests | 10 passed, 0 failed |
-| Playwright at 1366 × 940 | 8 passed, 0 failed |
-| Playwright at 390 × 844 with touch | 8 passed, 0 failed |
+| Node rule tests | 14 passed, 0 failed |
+| Playwright at 1366 × 940 | 10 passed, 0 failed |
+| Playwright at 390 × 844 with touch | 10 passed, 0 failed |
 | Offline layout check | 7 routes at 12 widths from 320 to 1440 px, no measured overflow or HTTP requests |
 | Sample PDF | Desktop and mobile downloads succeeded. December WF-101 shows INR 64,500 gross, INR 5,500 deductions and INR 59,000 net. |
 
@@ -20,7 +20,7 @@ After installing dependencies in the frontend directory, run
 npx playwright install chromium
 npm test
 npm run build
-npm run test:e2e
+npm run test:e2e -- --workers=1
 npm run demo
 npm run test:demo
 ```
@@ -37,5 +37,7 @@ An existing Chromium executable can be selected with the CHROMIUM_PATH environme
 6. Loading, empty and error previews on eight routes, retry and empty search.
 7. Navigation, viewport checks and automated axe checks for selected WCAG 2.0 and 2.1 A and AA rules.
 8. Withdrawal, notifications, rejection and session reset.
+9. Explicit leave and absence states, nullable clock fields, and attendance/payroll department and employee search filters.
+10. Inconsistent supplied payroll totals and a missing issued identity: visible warnings and disabled sample review/export.
 
 The suite uses a Chromium phone viewport. Physical devices, other browsers, screen-reader usability, real API permissions, salary calculations and deployment require separate verification.

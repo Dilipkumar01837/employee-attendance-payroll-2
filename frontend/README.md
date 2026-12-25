@@ -20,6 +20,12 @@ npm run dev
 
 Open the local URL shown by Vite. For an offline demonstration, run `npm run demo` and open `demo/index.html` directly in a browser. That file bundles the app, font and PDF exporter. Normal builds use `npm run build` and `npm run preview`.
 
+## 25 December frontend update
+
+The attendance and payroll screens now match the published data-engineering field vocabulary. Leave, absence and incomplete shifts have distinct labels; recorded hours and supplied gross pay are shown directly. HR and Admin can filter team attendance and payroll by department. Statements missing a snapshot or containing unreconciled totals cannot be reviewed or downloaded in the demo. See the [teammate contract review](docs/CONTRACT.md). No teammate modules are bundled or invoked.
+
+This release uses a versioned demo storage key (v3) for the new record shape. Previous v2 fictional tab state is left untouched; the updated demo begins with new sample records.
+
 ## Demonstrate the workflows
 
 Choose an account on the sign-in screen to fill the demo fields. Switch accounts from the sidebar or sign out from the account menu. Records persist across account changes and refreshes within the same tab when session storage is available. Use **Reset demo data** on the sign-in screen for a fresh start.

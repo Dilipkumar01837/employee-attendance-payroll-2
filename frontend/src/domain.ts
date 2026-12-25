@@ -9,7 +9,39 @@ export type Person = {
   joined: string
   active: boolean
 }
-export type Shift = { person: string; date: string; start: string; end?: string }
+// Operational attendance contract from data_engineering. IDs are opaque strings.
+export type Shift = {
+  record_id: string
+  person: string
+  date: string
+  state: 'closed' | 'ongoing' | 'leave' | 'absent'
+  start: string | null
+  end: string | null
+  working_hours: number | null
+}
+export type AttendanceStatus = 'Present' | 'Working' | 'Incomplete' | 'On leave' | 'Absent'
+export function attendanceStatus(s: Shift, today: string): AttendanceStatus {
+  if (s.state === 'leave') return 'On leave'
+  if (s.state === 'absent') return 'Absent'
+  if (s.state === 'ongoing' && s.date === today && s.start && !s.end) return 'Working'
+  if (s.state === 'closed' && s.start && s.end && secs(s.end) > secs(s.start)) return 'Present'
+  return 'Incomplete'
+}
+export function isWorkedRecord(s: Shift) {
+  return s.state === 'closed' || s.state === 'ongoing'
+}
+export function recordedHours(s: Shift) {
+  if (
+    !isWorkedRecord(s) ||
+    s.working_hours === null ||
+    !Number.isFinite(s.working_hours) ||
+    s.working_hours < 0 ||
+    s.working_hours > 24
+  )
+    return '—'
+  const minutes = Math.round(s.working_hours * 60)
+  return Math.floor(minutes / 60) + 'h ' + pad(minutes % 60) + 'm'
+}
 export type Decision = 'Pending' | 'Approved' | 'Rejected' | 'Cancelled'
 export const budgets = { Casual: 12, Sick: 8, Earned: 15 }
 export type LeaveType = keyof typeof budgets
@@ -24,11 +56,12 @@ export type Request = {
 export type Slip = {
   id: string
   person: string
-  issuedTo: Pick<Person, 'name' | 'dept' | 'title'>
+  issuedTo?: Pick<Person, 'name' | 'dept' | 'title'>
   month: string
   basic: number
   housing: number
   allowance: number
+  gross: number
   pension: number
   tax: number
   net: number
@@ -41,6 +74,12 @@ export const demoUsers = [
   { id: 'WF-103', role: 'Admin', email: 'meera@example.test' },
 ] as const
 export const demoPassword = 'Workday26'
+export function nextDemoEmployeeId(people: Pick<Person, 'id'>[]) {
+  const used = new Set(people.map((p) => p.id))
+  let serial = 1
+  while (used.has('DEMO-EMP-' + serial)) serial++
+  return 'DEMO-EMP-' + serial
+}
 export const canManage = (person: Person) => person.role !== 'Employee'
 export const pad = (n: number) => String(n).padStart(2, '0')
 // Use calendar dates for leave and payroll. Shift timestamps are wall times in Asia/Kolkata.
@@ -66,14 +105,14 @@ export function shiftMonth(date: string, n: number) {
   d.setUTCMonth(d.getUTCMonth() + n)
   return d.toISOString().slice(0, 7)
 }
-export function clock(time?: string, seconds = false) {
+export function clock(time?: string | null, seconds = false) {
   if (!time) return '—'
   const [h, m, s] = time.split(':')
   return pad(+h % 12 || 12) + ':' + m + (seconds ? ':' + (s ?? '00') : '') + (+h >= 12 ? ' PM' : ' AM')
 }
 const secs = (s: string) => s.split(':').reduce((v, n, i) => v + Number(n) * [3600, 60, 1][i], 0)
-export function duration(start: string, end?: string) {
-  if (!end) return '—'
+export function duration(start: string | null, end?: string | null) {
+  if (!start || !end || secs(end) < secs(start)) return '—'
   const m = Math.floor(Math.max(0, secs(end) - secs(start)) / 60)
   return Math.floor(m / 60) + 'h ' + pad(m % 60) + 'm'
 }
@@ -131,7 +170,7 @@ export function validateRequest(req: Request, data: Data, today: string) {
   const approvedLeave = existing.some((r) => r.kind !== 'Correction' && r.status === 'Approved')
   if (kind === 'Correction') {
     if (from !== to || from >= today) return 'Choose a past date to correct.'
-    if (!data.shifts.some((s) => s.person === person && s.date === from))
+    if (!data.shifts.some((s) => s.person === person && s.date === from && isWorkedRecord(s)))
       return 'Choose an existing attendance record.'
     if (!req.start || !req.end || req.end <= req.start) return 'Check-out must be later than check-in.'
     if (approvedLeave || existing.some((r) => r.kind === 'Correction' && r.status === 'Pending'))
@@ -143,7 +182,11 @@ export function validateRequest(req: Request, data: Data, today: string) {
     if (!days) return 'Choose at least one working day. Weekends and company holidays are excluded.'
     if (existing.some((r) => r.kind !== 'Correction'))
       return 'These dates overlap another leave request.'
-    if (data.shifts.some((s) => s.person === person && s.date >= from && s.date <= to))
+    if (
+      data.shifts.some(
+        (s) => s.person === person && s.date >= from && s.date <= to && isWorkedRecord(s),
+      )
+    )
       return 'Attendance already exists in this period.'
     if (days > remaining(data, person, from.slice(0, 4), kind))
       return 'There are not enough days left for this leave type.'
@@ -175,10 +218,33 @@ export function decide(
   if (status === 'Approved') {
     if (r.kind === 'Correction') {
       shifts = shifts.map((s) =>
-        s.person === r.person && s.date === r.from ? { ...s, start: r.start, end: r.end } : s,
+        s.person === r.person && s.date === r.from && isWorkedRecord(s)
+          ? {
+              ...s,
+              state: 'closed',
+              start: r.start,
+              end: r.end,
+              working_hours: (secs(r.end) - secs(r.start)) / 3600,
+            }
+          : s,
       )
-    } else if (shifts.some((s) => s.person === r.person && s.date >= r.from && s.date <= r.to))
+    } else if (
+      shifts.some(
+        (s) => s.person === r.person && s.date >= r.from && s.date <= r.to && isWorkedRecord(s),
+      )
+    )
       throw Error('Attendance already exists for these dates. Review the record before approving.')
+    else {
+      shifts = shifts.map((s) =>
+        s.person === r.person &&
+        s.date >= r.from &&
+        s.date <= r.to &&
+        s.state === 'absent' &&
+        workday(s.date)
+          ? { ...s, state: 'leave', start: null, end: null, working_hours: null }
+          : s,
+      )
+    }
   }
   return {
     ...data,
@@ -191,12 +257,38 @@ export function punch(data: Data, user: Person, action: 'in' | 'out', now = ist(
   const entry = data.shifts.find((s) => s.date === date && s.person === user.id)
   if (onLeave(data, user.id, date)) throw Error('You are on approved leave today.')
   if (action === 'in') {
-    if (entry) throw Error('Already checked in today.')
-    return { ...data, shifts: [{ person: user.id, date, start: time }, ...data.shifts] }
+    if (entry) throw Error('An attendance record already exists for today.')
+    return {
+      ...data,
+      shifts: [
+        {
+          record_id: 'DEMO-' + user.id + '-' + date,
+          person: user.id,
+          date,
+          state: 'ongoing',
+          start: time,
+          end: null,
+          working_hours: null,
+        },
+        ...data.shifts,
+      ],
+    }
   }
-  if (!entry || entry.end || secs(time) <= secs(entry.start))
+  if (
+    !entry ||
+    entry.state !== 'ongoing' ||
+    !entry.start ||
+    entry.end ||
+    secs(time) <= secs(entry.start)
+  )
     throw Error('Check out after your check-in time.')
-  return { ...data, shifts: data.shifts.map((s) => (s === entry ? { ...s, end: time } : s)) }
+  const elapsed = (secs(time) - secs(entry.start)) / 3600
+  return {
+    ...data,
+    shifts: data.shifts.map((s) =>
+      s === entry ? { ...s, state: 'closed', end: time, working_hours: elapsed } : s,
+    ),
+  }
 }
 export function validatePerson(p: Person, people: Person[], today: string) {
   if (p.name.trim().length < 2 || p.title.trim().length < 2 || !p.dept.trim())
@@ -207,6 +299,15 @@ export function validatePerson(p: Person, people: Person[], today: string) {
   if (!p.joined || p.joined > today) return 'Choose a joining date on or before today.'
   return ''
 }
+export function statementReady(s: Slip) {
+  const amounts = [s.basic, s.housing, s.allowance, s.gross, s.pension, s.tax, s.net]
+  // Published dataset uses whole INR. Decimal/paise rules remain with payroll and backend.
+  return (
+    amounts.every((n) => Number.isSafeInteger(n) && n >= 0) &&
+    s.gross === s.basic + s.housing + s.allowance &&
+    s.net === s.gross - s.pension - s.tax
+  )
+}
 export function visibleSlips(data: Data, user: Person) {
   return data.slips.filter((s) => canManage(user) || (s.person === user.id && s.status === 'Approved'))
 }
@@ -214,6 +315,8 @@ export function advanceSlip(data: Data, actor: Person, id: string): Data {
   const s = data.slips.find((item) => item.id === id)
   if (
     !s ||
+    !statementReady(s) ||
+    !s.issuedTo ||
     !canManage(actor) ||
     s.person === actor.id ||
     s.status === 'Approved' ||

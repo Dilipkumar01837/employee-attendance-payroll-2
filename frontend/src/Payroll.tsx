@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Download, FileText } from 'lucide-react'
-import { advanceSlip, canManage, money, monthLabel, visibleSlips } from './domain'
+import { advanceSlip, canManage, money, monthLabel, visibleSlips, statementReady } from './domain'
+import { departments } from './fixtures'
 import type { Person, Slip } from './domain'
 import { ErrorLine, Grid, Heading, Identity, Modal, SearchBox, Status, Tabs, useApp } from './ui'
 
@@ -9,7 +10,7 @@ function breakdown(s: Slip): [string, number][] {
     ['Basic salary', s.basic],
     ['Housing allowance', s.housing],
     ['Other allowances', s.allowance],
-    ['Gross earnings', s.basic + s.housing + s.allowance],
+    ['Gross earnings', s.gross],
     ['Provident fund', -s.pension],
     ['Tax deduction', -s.tax],
     ['Net pay', s.net],
@@ -68,6 +69,7 @@ function Statement({ slip: s, close }: { slip: Slip; close: () => void }) {
   const employee = { ...find(s.person), ...s.issuedTo }
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const ready = statementReady(s) && !!s.issuedTo
   const approved = s.status === 'Approved'
   const canAdvance =
     s.person !== user.id &&
@@ -88,9 +90,22 @@ function Statement({ slip: s, close }: { slip: Slip; close: () => void }) {
         ))}
       </dl>
       <small>Fictional demo amounts in INR. No payment is issued.</small>
+      {!s.issuedTo && (
+        <p className="warning">
+          Issued identity is missing. Current directory details are shown for reference.
+        </p>
+      )}
+      {!statementReady(s) && (
+        <p className="warning">
+          Statement amounts do not reconcile with the supplied gross and net. Request a corrected
+          statement.
+        </p>
+      )}
       <ErrorLine text={error} />
       <footer className="row">
-        {approved ? (
+        {!ready ? (
+          <small>Review and download are unavailable until the statement is complete.</small>
+        ) : approved ? (
           <button
             disabled={busy}
             className="primary"
@@ -142,6 +157,7 @@ export function Payroll() {
   const [month, setMonth] = useState('')
   const [status, setStatus] = useState('')
   const [query, setQuery] = useState('')
+  const [department, setDepartment] = useState('')
   const [slip, select] = useState<Slip | null>(null)
   const rows = visibleSlips(data, user).filter(
     (s) => team || (s.person === user.id && s.status === 'Approved'),
@@ -151,7 +167,8 @@ export function Payroll() {
       (!month || month === s.month) &&
       (!team ||
         ((!status || status === s.status) &&
-          find(s.person).name.toLowerCase().includes(query.trim().toLowerCase()))),
+          (!department || find(s.person).dept === department) &&
+          (find(s.person).name + ' ' + s.person).toLowerCase().includes(query.trim().toLowerCase()))),
   )
   return (
     <>
@@ -172,6 +189,7 @@ export function Payroll() {
             setMonth('')
             setStatus('')
             setQuery('')
+            setDepartment('')
           }}
         />
       )}
@@ -191,6 +209,18 @@ export function Payroll() {
             ))}
           </select>
           {team && (
+            <select
+              aria-label="Payroll department"
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+            >
+              <option value="">All departments</option>
+              {departments.map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+          )}
+          {team && (
             <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">All statuses</option>
               <option>Draft</option>
@@ -201,7 +231,7 @@ export function Payroll() {
         </div>
         <Grid
           items={filtered}
-          resetKey={query + month + team + status}
+          resetKey={query + month + team + status + department}
           id={(s) => s.id}
           headers={[
             ...(team ? ['Employee'] : []),
@@ -215,7 +245,7 @@ export function Payroll() {
           render={(s) => [
             ...(team ? [<Identity person={find(s.person)} />] : []),
             monthLabel(s.month),
-            money(s.basic + s.housing + s.allowance),
+            money(s.gross),
             money(s.tax + s.pension),
             <strong>{money(s.net)}</strong>,
             <Status value={s.status} />,

@@ -1,14 +1,18 @@
 // Proposed UI seam for the FastAPI integration owner. No network requests run in demo mode.
+// Shift mirrors the published data-engineering operational row. Slip includes supplied
+// gross/net and an optional issued identity snapshot, which the backend must supply for approval.
+// Work with opaque IDs; a user ID from /auth/me must be resolved to its employee ID by the backend.
 import type { AxiosResponse } from 'axios'
 import type { Person, Request, Shift, Slip, Decision } from './domain'
 
 type Result<T> = Promise<AxiosResponse<T>>
 type Page<T> = { items: T[]; total: number; page: number; pageSize: number }
-type Filter = {
+export type Filter = {
   page: number
   pageSize: number
   search?: string
   month?: string
+  // UI filter labels are provisional; map to the confirmed route schema.
   status?: string
   department?: string
   scope: 'me' | 'team'

@@ -15,6 +15,10 @@ import {
   decide,
   visibleSlips,
   advanceSlip,
+  attendanceStatus,
+  recordedHours,
+  statementReady,
+  nextDemoEmployeeId,
 } from '../src/domain.ts'
 
 const today = '2026-12-20'
@@ -78,7 +82,15 @@ test('a correction changes only the approved day', () => {
   const cr = data.requests.find((r) => r.kind === 'Correction')
   const updated = decide(data, hr, cr.id, 'Approved')
   const changes = updated.shifts.filter((s, i) => s !== data.shifts[i])
-  assert.deepEqual(changes, [{ person: cr.person, date: cr.from, start: cr.start, end: cr.end }])
+  assert.equal(changes.length, 1)
+  assert.equal(
+    changes[0].record_id,
+    data.shifts.find((s) => s.person === cr.person && s.date === cr.from).record_id,
+  )
+  assert.equal(changes[0].state, 'closed')
+  assert.equal(changes[0].start, cr.start)
+  assert.equal(changes[0].end, cr.end)
+  assert.equal(recordedHours(changes[0]), '8h 55m')
   assert.ok(validateRequest({ ...cr, end: '07:00' }, data, today))
 })
 test('one check-in and one later check-out per IST date', () => {
@@ -98,7 +110,7 @@ test('directory rejects duplicate emails, missing fields and future joining date
   assert.ok(validatePerson({ ...employee, joined: '2027-01-01' }, data.people, today))
 })
 test('all fixture net amounts reconcile and employee sees only their approved slips', () => {
-  for (const s of data.slips) assert.equal(s.basic + s.housing + s.allowance - s.tax - s.pension, s.net)
+  for (const s of data.slips) assert.equal(statementReady(s), true)
   const mine = visibleSlips(data, employee)
   assert.equal(mine.length, 8)
   assert.ok(mine.every((s) => s.person === employee.id && s.status === 'Approved'))
@@ -112,4 +124,84 @@ test('payroll requires review, then admin approval; staff cannot approve their o
   assert.equal(visibleSlips(released, employee).length, 9)
   assert.throws(() => advanceSlip(released, admin, first.id))
   assert.throws(() => advanceSlip(data, admin, data.slips[2].id))
+})
+
+test('published operational attendance states keep missing times distinct from absence and leave', () => {
+  const row = {
+    record_id: 'R1',
+    person: 'WF-000101',
+    date: today,
+    start: null,
+    end: null,
+    working_hours: null,
+  }
+  assert.equal(attendanceStatus({ ...row, state: 'leave' }, today), 'On leave')
+  assert.equal(attendanceStatus({ ...row, state: 'absent' }, today), 'Absent')
+  assert.equal(attendanceStatus({ ...row, state: 'closed', start: '09:00' }, today), 'Incomplete')
+  assert.equal(attendanceStatus({ ...row, state: 'closed', end: '18:00' }, today), 'Incomplete')
+  assert.equal(
+    attendanceStatus({ ...row, state: 'closed', start: '18:00', end: '09:00' }, today),
+    'Incomplete',
+  )
+  assert.equal(attendanceStatus({ ...row, state: 'ongoing', start: '09:00' }, today), 'Working')
+  assert.equal(
+    attendanceStatus({ ...row, state: 'ongoing', start: '09:00' }, '2026-12-21'),
+    'Incomplete',
+  )
+  assert.equal(clock(null), '—')
+  assert.equal(duration(null, '18:00'), '—')
+  assert.equal(recordedHours({ ...row, state: 'absent' }), '—')
+  assert.equal(
+    recordedHours({ ...row, state: 'closed', start: '09:00', end: '18:00', working_hours: 8.5 }),
+    '8h 30m',
+  )
+})
+test('sample non-working records carry null fields and stable opaque IDs', () => {
+  const rows = data.shifts.filter((s) => ['leave', 'absent'].includes(s.state))
+  assert.ok(rows.some((s) => s.state === 'leave'))
+  assert.ok(rows.some((s) => s.state === 'absent'))
+  assert.ok(rows.every((s) => s.start === null && s.end === null && s.working_hours === null))
+  assert.equal(new Set(data.shifts.map((s) => s.record_id)).size, data.shifts.length)
+  assert.throws(() =>
+    punch({ ...data, shifts: [{ ...rows[0], date: today, person: employee.id }] }, employee, 'out', {
+      date: today,
+      time: '18:00',
+    }),
+  )
+  const absent = rows.find((s) => s.state === 'absent')
+  assert.match(
+    validateRequest(
+      {
+        ...req,
+        person: absent.person,
+        from: absent.date,
+        to: absent.date,
+        kind: 'Correction',
+        start: '09:00',
+        end: '18:00',
+      },
+      data,
+      today,
+    ),
+    /existing attendance/,
+  )
+})
+test('recorded payroll totals stay authoritative and incomplete statements cannot advance', () => {
+  const slip = data.slips[0]
+  for (const patch of [
+    { gross: 1 },
+    { net: 1 },
+    { basic: NaN },
+    { net: -1 },
+    { issuedTo: undefined },
+  ]) {
+    const candidate = { ...slip, ...patch }
+    assert.throws(() => advanceSlip({ ...data, slips: [candidate] }, hr, slip.id))
+  }
+  assert.equal(statementReady({ ...slip, gross: slip.gross + 1 }), false)
+})
+
+test('demo onboarding does not coerce or collide with IDs from either teammate generator', () => {
+  const people = [{ id: 'WF-101' }, { id: 'WF-000101' }, { id: 'opaque-id' }, { id: 'DEMO-EMP-1' }]
+  assert.equal(nextDemoEmployeeId(people), 'DEMO-EMP-2')
 })

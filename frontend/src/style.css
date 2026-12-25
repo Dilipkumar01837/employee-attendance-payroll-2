@@ -875,10 +875,12 @@ td strong {
   background: #fff3db;
   color: #8a4d0d;
 }
+.absent,
 .rejected {
   background: #fce8e8;
   color: #9f3939;
 }
+.on,
 .working,
 .reviewed {
   background: #e8effc;

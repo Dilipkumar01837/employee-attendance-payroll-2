@@ -1,41 +1,49 @@
-✔ IST rolls to the new year at 18:30 UTC (1.41661ms)
-✔ weekends and office holidays do not consume leave (0.148955ms)
-✔ leave validates dates, reasons, overlapping intervals and annual budgets (0.603462ms)
-✔ pending leave reserves days and withdrawing restores them (0.221053ms)
-✔ no self-approval, duplicate approval or cancellation on behalf of someone else (0.521368ms)
-✔ a correction changes only the approved day (0.2181ms)
-✔ one check-in and one later check-out per IST date (0.50963ms)
-✔ directory rejects duplicate emails, missing fields and future joining dates (0.272041ms)
-✔ all fixture net amounts reconcile and employee sees only their approved slips (0.242666ms)
-✔ payroll requires review, then admin approval; staff cannot approve their own slip (0.353484ms)
-ℹ tests 10
+✔ IST rolls to the new year at 18:30 UTC (6.556065ms)
+✔ weekends and office holidays do not consume leave (1.049882ms)
+✔ leave validates dates, reasons, overlapping intervals and annual budgets (3.841646ms)
+✔ pending leave reserves days and withdrawing restores them (0.609942ms)
+✔ no self-approval, duplicate approval or cancellation on behalf of someone else (1.270721ms)
+✔ a correction changes only the approved day (0.801062ms)
+✔ one check-in and one later check-out per IST date (7.630273ms)
+✔ directory rejects duplicate emails, missing fields and future joining dates (4.618052ms)
+✔ all fixture net amounts reconcile and employee sees only their approved slips (4.243282ms)
+✔ payroll requires review, then admin approval; staff cannot approve their own slip (1.064255ms)
+✔ published operational attendance states keep missing times distinct from absence and leave (1.286192ms)
+✔ sample non-working records carry null fields and stable opaque IDs (0.996895ms)
+✔ recorded payroll totals stay authoritative and incomplete statements cannot advance (0.865508ms)
+✔ demo onboarding does not coerce or collide with IDs from either teammate generator (0.193518ms)
+ℹ tests 14
 ℹ suites 0
-ℹ pass 10
+ℹ pass 14
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 124.721743
+ℹ duration_ms 613.159236
 ✓ 1944 modules transformed.
-✓ built in 2.83s
+✓ built in 6.71s
 ✓ 1944 modules transformed.
-✓ built in 2.61s
+✓ built in 7.72s
 Standalone PDF Sample-payslip-WF-103-2026-11.pdf
 7 routes across 12 widths, offline network check, PDF download. Issues found: 0
-  ✓   1 [mobile] › tests/workspace.spec.ts:47:1 › sign-in errors, keyboard, employee route guard and session restoration (1.3s)
-  ✓   2 [desktop] › tests/workspace.spec.ts:47:1 › sign-in errors, keyboard, employee route guard and session restoration (1.6s)
-  ✓   3 [mobile] › tests/workspace.spec.ts:67:1 › check in and out once, submit a correction and apply it as HR (3.6s)
-  ✓   4 [desktop] › tests/workspace.spec.ts:67:1 › check in and out once, submit a correction and apply it as HR (3.6s)
-  ✓   5 [mobile] › tests/workspace.spec.ts:95:1 › request leave, reject overlap, review in HR and verify employee history (2.3s)
-  ✓   6 [desktop] › tests/workspace.spec.ts:95:1 › request leave, reject overlap, review in HR and verify employee history (2.4s)
-  ✓   7 [mobile] › tests/workspace.spec.ts:122:1 › directory create, search, validate, edit, archive and restore (1.7s)
-  ✓   8 [desktop] › tests/workspace.spec.ts:122:1 › directory create, search, validate, edit, archive and restore (2.0s)
-  ✓   9 [mobile] › tests/workspace.spec.ts:153:1 › review then release a payslip across roles and export an employee PDF (2.8s)
-  ✓  10 [desktop] › tests/workspace.spec.ts:153:1 › review then release a payslip across roles and export an employee PDF (3.0s)
-  ✓  11 [mobile] › tests/workspace.spec.ts:181:1 › route loading, empty results and failed request recovery (1.7s)
-  ✓  12 [desktop] › tests/workspace.spec.ts:181:1 › route loading, empty results and failed request recovery (1.6s)
-  ✓  13 [mobile] › tests/workspace.spec.ts:206:1 › navigation and automated accessibility scan on core screens (6.4s)
-  ✓  14 [desktop] › tests/workspace.spec.ts:206:1 › navigation and automated accessibility scan on core screens (6.2s)
-  ✓  15 [mobile] › tests/workspace.spec.ts:240:1 › withdraw a pending request, reject as HR, then reset the workspace (2.1s)
-  ✓  16 [desktop] › tests/workspace.spec.ts:240:1 › withdraw a pending request, reject as HR, then reset the workspace (2.1s)
-  16 passed (23.5s)
+  ✓   1 [desktop] › tests/workspace.spec.ts:47:1 › sign-in errors, keyboard, employee route guard and session restoration (3.4s)
+  ✓   2 [desktop] › tests/workspace.spec.ts:67:1 › check in and out once, submit a correction and apply it as HR (5.4s)
+  ✓   3 [desktop] › tests/workspace.spec.ts:95:1 › request leave, reject overlap, review in HR and verify employee history (4.2s)
+  ✓   4 [desktop] › tests/workspace.spec.ts:122:1 › directory create, search, validate, edit, archive and restore (3.4s)
+  ✓   5 [desktop] › tests/workspace.spec.ts:156:1 › review then release a payslip across roles and export an employee PDF (5.0s)
+  ✓   6 [desktop] › tests/workspace.spec.ts:184:1 › route loading, empty results and failed request recovery (3.2s)
+  ✓   7 [desktop] › tests/workspace.spec.ts:209:1 › navigation and automated accessibility scan on core screens (12.8s)
+  ✓   8 [desktop] › tests/workspace.spec.ts:243:1 › withdraw a pending request, reject as HR, then reset the workspace (3.5s)
+  ✓   9 [desktop] › tests/workspace.spec.ts:268:1 › published attendance states, recorded hours and team department filters (2.6s)
+  ✓  10 [desktop] › tests/workspace.spec.ts:295:1 › an incomplete statement shows the supplied amount and blocks payroll actions (1.6s)
+  ✓  11 [mobile] › tests/workspace.spec.ts:47:1 › sign-in errors, keyboard, employee route guard and session restoration (2.3s)
+  ✓  12 [mobile] › tests/workspace.spec.ts:67:1 › check in and out once, submit a correction and apply it as HR (5.0s)
+  ✓  13 [mobile] › tests/workspace.spec.ts:95:1 › request leave, reject overlap, review in HR and verify employee history (3.5s)
+  ✓  14 [mobile] › tests/workspace.spec.ts:122:1 › directory create, search, validate, edit, archive and restore (2.9s)
+  ✓  15 [mobile] › tests/workspace.spec.ts:156:1 › review then release a payslip across roles and export an employee PDF (5.8s)
+  ✓  16 [mobile] › tests/workspace.spec.ts:184:1 › route loading, empty results and failed request recovery (2.6s)
+  ✓  17 [mobile] › tests/workspace.spec.ts:209:1 › navigation and automated accessibility scan on core screens (12.6s)
+  ✓  18 [mobile] › tests/workspace.spec.ts:243:1 › withdraw a pending request, reject as HR, then reset the workspace (3.2s)
+  ✓  19 [mobile] › tests/workspace.spec.ts:268:1 › published attendance states, recorded hours and team department filters (2.9s)
+  ✓  20 [mobile] › tests/workspace.spec.ts:295:1 › an incomplete statement shows the supplied amount and blocks payroll actions (1.7s)
+  20 passed (1.5m)
