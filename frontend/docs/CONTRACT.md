@@ -74,6 +74,26 @@ Operational attendance reporting uses the accepted-row denominator from data eng
 
 Sanjhana still owns all real endpoint wiring, authorization and the canonical data/session boundary. Vanishree owns AI interfaces and analytics charts; Rakshitha owns payroll calculation, testing and cloud. The frontend retains its existing demo with compatible types and no external calls.
 
+## GenAI / analytics UI handoff — 26 December 2026
+
+Reviewed Vanishree's [PR #2](https://github.com/Dilipkumar01837/employee-attendance-payroll-2/pull/2) at [59dff2a](https://github.com/Dilipkumar01837/employee-attendance-payroll-2/tree/59dff2a2d876f32a5f0b134c0eeea401d842b383). The [FastAPI source](https://github.com/Dilipkumar01837/employee-attendance-payroll-2/blob/59dff2a2d876f32a5f0b134c0eeea401d842b383/backend/main.py) declares these POST routes:
+
+| UI mount | Role (demo only) | Endpoint | Published request → response |
+| --- | --- | --- | --- |
+| #/assistant | Employee, HR, Admin | /api/ai/chat | question (1-2000 chars), optional context (up to 5000) → response |
+| #/insights | HR, Admin | /api/analytics/summary | aggregate dict → nullable counts/rate and distributions |
+| #/insights/reports | HR, Admin | /api/ai/report | nonempty data dict → report |
+| #/insights/drafts | HR, Admin | /api/ai/draft | content_type (1-100 chars), instructions (1-2000) → draft |
+
+The frontend exposes the route registry and wire types (insightsContract.ts), a shared layout mount (Insights.tsx), guarded navigation and a truthful not-connected view. All four routes remain offline and do not transmit data. No copied AI components, chart logic, report/draft implementation or LLM calls. Existing demo data is unchanged.
+
+### Integration gate for Sanjhana and Vanishree
+- Both branches create overlapping files at frontend/package.json, frontend/index.html, frontend/src/main.tsx, frontend/vite.config.ts and frontend/tsconfig.json. Do not replace the core shell with the standalone analytics App. Preserve existing core pages and navigation; extract Vanishree's content-only views into a namespaced module and mount through InsightSlot children after coordinating the merge. Reconcile package dependencies and lockfile (her charts use Recharts), scope CSS instead of importing her global sidebar/reset styles.
+- Standalone module currently posts to hard-coded localhost:8000 and uses sample aggregates. Do not enable these calls in the fictional workspace. Use the authenticated API base/client selected by integration owner; establish actual server authorization and role scoping before enabling any routes. The published AI endpoints lack visible auth dependencies; CORS and prompt instructions are not access control.
+- Do not send payroll, employee IDs, private personnel data, or unrestricted browser-provided context to the LLM. Resolve authorized data server-side; use verified aggregate report data and confirm denominator, period, and units. Analytics counts may be null; never display null as zero. The published summary passes supplied counts through and computes attendance percent (0-100 scale) only when missing and total is positive. The published weekly chart is illustrative.
+- Never expose OPENAI_API_KEY in the frontend. Backend should keep provider errors generic (503 for AI service unavailable, 422 for invalid request, 400 for analytics failure); treat AI outputs as untrusted drafts for human review. No automatic employee decisions, no automatic sending of drafted messages.
+- Verify real authenticated request and denial paths, narrow schema/validation, loading/error handling, cancellation on sign-out, no stale result leakage across users, accessible charts and mobile CSS before declaring live integration complete.
+
 ## Integration checklist
 
 1. Confirm canonical employee/user ID mapping, role spelling, page numbering and error structure. The proposed list shape is `{items, total, page, pageSize}` with a one-based contract. The demo paginates local arrays.

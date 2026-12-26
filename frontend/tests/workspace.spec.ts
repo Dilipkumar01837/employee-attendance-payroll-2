@@ -34,7 +34,10 @@ async function switchUser(p: Page, role: string) {
 }
 async function nav(p: Page, name: string) {
   if (p.viewportSize()!.width <= 1080) await button(p, 'Open navigation').click()
-  await p.getByRole('navigation').getByRole('link', { name, exact: true }).click()
+  await p
+    .getByRole('navigation', { name: 'Workspace' })
+    .getByRole('link', { name, exact: true })
+    .click()
   await expect(p).toHaveTitle(name + ' · WorkForce AI')
 }
 async function fits(p: Page) {
@@ -228,6 +231,8 @@ test('navigation and automated accessibility scan on core screens', async ({ pag
     'Leave',
     'Payroll',
     'Holidays',
+    'AI assistant',
+    'HR insights',
     'My profile',
   ]) {
     if (name !== 'Overview') await nav(p, name)
@@ -337,4 +342,35 @@ test('aggregate payroll displays supplied decimal totals without invented compon
   expect(await file.failure()).toBeNull()
   if (evidence) await file.saveAs(resolve(evidence, test.info().project.name + '-aggregate.pdf'))
   await fits(p)
+})
+
+test('role-aware AI and analytics entry points stay offline until integration', async ({ page: p }) => {
+  const requests: string[] = []
+  p.on('request', (r) => {
+    if (/\/api\//.test(r.url()) || r.url().includes('127.0.0.1:8000')) requests.push(r.url())
+  })
+  await enter(p)
+  await nav(p, 'AI assistant')
+  await expect(p.getByText('Not connected', { exact: true })).toBeVisible()
+  await expect(
+    p.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'HR insights' }),
+  ).toHaveCount(0)
+  await p.goto('/#/insights/reports?state=loading')
+  await expect(p).toHaveURL(/#\/$/)
+  await p.goto('/#/insights/drafts')
+  await expect(p).toHaveURL(/#\/$/)
+  await switchUser(p, 'HR')
+  await nav(p, 'HR insights')
+  await expect(p.getByRole('heading', { name: 'Analytics', exact: true })).toBeVisible()
+  const tabs = p.getByRole('navigation', { name: 'HR insights' })
+  await tabs.getByRole('link', { name: 'Reports' }).click()
+  await expect(p.getByRole('heading', { name: 'Reports', exact: true })).toBeVisible()
+  await tabs.getByRole('link', { name: 'Content drafts' }).click()
+  await expect(p.getByRole('heading', { name: 'Content drafts', exact: true })).toBeVisible()
+  await expect(p.getByText('Not connected', { exact: true })).toBeVisible()
+  await fits(p)
+  await snap(p, 'insights')
+  await p.getByRole('link', { name: 'Back to overview' }).click()
+  await expect(p).toHaveURL(/#\/$/)
+  expect(requests).toEqual([])
 })

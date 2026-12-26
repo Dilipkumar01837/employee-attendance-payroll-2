@@ -247,3 +247,13 @@ test('published aggregate payroll maps exact decimal strings and month without i
     }),
   )
 })
+
+test('GenAI navigation has a conservative role boundary and unique mount paths', async () => {
+  const { canOpenInsight, insightRoutes } = await import('../src/insightsContract.ts')
+  assert.equal(new Set(Object.values(insightRoutes).map((r) => r.path)).size, 4)
+  for (const module of Object.keys(insightRoutes)) {
+    assert.equal(canOpenInsight('HR', module), true)
+    assert.equal(canOpenInsight('Admin', module), true)
+    assert.equal(canOpenInsight('Employee', module), module === 'assistant')
+  }
+})

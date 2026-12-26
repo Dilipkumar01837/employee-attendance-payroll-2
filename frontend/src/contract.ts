@@ -37,3 +37,6 @@ export interface WorkforceApi {
   review(id: string, status: 'Reviewed' | 'Approved'): Result<Slip>
   payslip(id: string): Result<Blob>
 }
+
+// AI and analytics have their own reviewed wire shape and role-aware route slots.
+export type { GenAiContract, AnalyticsSummary } from './insightsContract'

@@ -29,6 +29,8 @@ import {
   UserCircle,
   Users,
   Wallet,
+  MessageSquare,
+  ChartNoAxesCombined,
   X,
 } from 'lucide-react'
 import { canManage, demoPassword, demoUsers, ist } from './domain'
@@ -41,6 +43,9 @@ import { People, Profile } from './People'
 import { Attendance } from './Attendance'
 import { Leave } from './Leave'
 import { Payroll } from './Payroll'
+import { InsightSlot } from './Insights'
+import { canOpenInsight, insightRoutes } from './insightsContract'
+import type { InsightModule } from './insightsContract'
 import './style.css'
 
 const key = 'workforce.ui.demo.v4'
@@ -177,6 +182,8 @@ const navigation = [
   { path: '/leave', label: 'Leave', icon: CalendarRange },
   { path: '/payroll', label: 'Payroll', icon: Wallet },
   { path: '/holidays', label: 'Holidays', icon: CalendarDays },
+  { path: insightRoutes.assistant.path, label: 'AI assistant', icon: MessageSquare },
+  { path: insightRoutes.analytics.path, label: 'HR insights', icon: ChartNoAxesCombined },
   { path: '/profile', label: 'My profile', icon: UserCircle },
 ]
 function Workspace({
@@ -197,7 +204,16 @@ function Workspace({
   const menu = useRef<HTMLDivElement>(null)
   const top = useRef<HTMLElement>(null)
   const toggle = (what: string) => setDrop(drop === what ? '' : what)
-  const routes = navigation.filter((n) => n.path !== '/people' || canManage(user))
+  const routes = navigation.filter((n) => {
+    if (n.path === '/people') return canManage(user)
+    if (n.path === insightRoutes.analytics.path) return canOpenInsight(user.role, 'analytics')
+    if (n.path === insightRoutes.assistant.path) return canOpenInsight(user.role, 'assistant')
+    return true
+  })
+  const insightModule = (Object.keys(insightRoutes) as InsightModule[]).find(
+    (module) => insightRoutes[module].path === location.pathname,
+  )
+  const forbidden = insightModule !== undefined && !canOpenInsight(user.role, insightModule)
   const selected =
     routes.find((n) => n.path === '/' + location.pathname.split('/')[1])?.label ?? 'Overview'
   const queue = data.requests.filter(
@@ -338,7 +354,9 @@ function Workspace({
           </div>
         </header>
         <main id="content" ref={top} tabIndex={-1} key={location.pathname}>
-          {state === 'loading' ? (
+          {forbidden ? (
+            <Navigate to="/" replace />
+          ) : state === 'loading' ? (
             <div className="card loading" role="status">
               Loading {selected.toLowerCase()}…
             </div>
@@ -367,6 +385,13 @@ function Workspace({
               <Route path="/leave" element={<Leave />} />
               <Route path="/payroll" element={<Payroll />} />
               <Route path="/holidays" element={<Holidays />} />
+              {Object.entries(insightRoutes).map(([module, route]) => (
+                <Route
+                  key={module}
+                  path={route.path}
+                  element={<InsightSlot module={module as InsightModule} />}
+                />
+              ))}
               <Route path="/profile" element={<Profile />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

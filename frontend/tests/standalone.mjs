@@ -17,11 +17,31 @@ await p.getByRole('button', { name: 'Sign in', exact: true }).click()
 await p.getByText('Welcome back, Meera').waitFor()
 for (const width of [320, 360, 390, 530, 701, 768, 845, 900, 1081, 1180, 1280, 1440]) {
   await p.setViewportSize({ width, height: 900 })
-  for (const path of ['/', '/attendance', '/people', '/leave', '/payroll', '/profile', '/holidays']) {
+  for (const path of [
+    '/',
+    '/attendance',
+    '/people',
+    '/leave',
+    '/payroll',
+    '/profile',
+    '/holidays',
+    '/assistant',
+    '/insights',
+    '/insights/reports',
+    '/insights/drafts',
+  ]) {
     await p.goto(file + '#' + path)
     await p.waitForFunction(
       (route) => document.title.toLowerCase().startsWith(route),
-      { '/': 'overview', '/people': 'employees', '/profile': 'my profile' }[path] || path.slice(1),
+      {
+        '/': 'overview',
+        '/people': 'employees',
+        '/profile': 'my profile',
+        '/assistant': 'ai assistant',
+        '/insights': 'hr insights',
+        '/insights/reports': 'hr insights',
+        '/insights/drafts': 'hr insights',
+      }[path] || path.slice(1),
     )
     await p.evaluate(() => document.fonts.ready)
     const problems = await p.evaluate(() =>
@@ -45,7 +65,7 @@ assert.equal(await dl.failure(), null)
 console.log('Standalone PDF', dl.suggestedFilename())
 await browser.close()
 console.log(
-  '7 routes across 12 widths, offline network check, PDF download. Issues found:',
+  '11 routes across 12 widths, offline network check, PDF download. Issues found:',
   errors.length,
 )
 assert.deepEqual(errors, [])

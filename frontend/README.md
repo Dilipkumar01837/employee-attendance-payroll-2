@@ -28,6 +28,10 @@ The payroll UI also accepts the published payroll-cloud generator format: decima
 
 This release uses a versioned demo storage key (v4) for the new record shape. Previous v3 fictional tab state is left untouched; the updated demo begins with new sample records.
 
+## 26 December UI integration handoff
+
+The existing navigation now includes AI assistant for signed-in demo users and HR insights (analytics, reports and drafts) for HR/Admin. These are safe mount points, not a replacement for Vanishree's standalone module. They explicitly show not connected and make no requests. The [GenAI handoff](docs/CONTRACT.md#genai--analytics-ui-handoff--26-december-2026) includes the published endpoints, role boundaries, and overlapping scaffold files to reconcile with Sanjhana. No storage format change is required.
+
 ## Demonstrate the workflows
 
 Choose an account on the sign-in screen to fill the demo fields. Switch accounts from the sidebar or sign out from the account menu. Records persist across account changes and refreshes within the same tab when session storage is available. Use **Reset demo data** on the sign-in screen for a fresh start.
