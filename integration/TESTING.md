@@ -1,0 +1,5 @@
+# Integration test evidence — 29 December 2026
+
+Python local synthetic generation with actual published functions: seed 42, 60 employees, 2025. ETL reconciliation checks passed (14,912 accepted attendance rows, 748 rejected, 138 duplicates); 720 gross/net statements matched Decimal calculator, JSON payslip generator matched ledger; analytics result 56 present / 58 accepted = 96.55%, 2 unobserved; regression, classification and clustering executed on canonical ETL features. The selected linear model has zero held-out error on the synthetic fixed ledger; this is not a production result. No database or provider calls. sklearn 1.8.0, pandas 2.2.3 and numpy 2.3.5 were available; published standalone dependency versions differ. 
+
+Frontend: 16 unit tests passed, TypeScript/Vite production and standalone builds passed, offline 11 routes x 12 widths passed with zero issues, and 4 targeted desktop/mobile browser tests passed (navigation, accessibility, role checks, and integrated analytics). Full 24-browser suite was not rerun for this integration candidate. This is not live end-to-end backend testing. AWS scripts were reviewed but not executed.

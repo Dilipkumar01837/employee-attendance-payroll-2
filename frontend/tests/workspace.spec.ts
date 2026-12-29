@@ -362,6 +362,8 @@ test('role-aware AI and analytics entry points stay offline until integration', 
   await switchUser(p, 'HR')
   await nav(p, 'HR insights')
   await expect(p.getByRole('heading', { name: 'Analytics', exact: true })).toBeVisible()
+  await expect(p.getByRole('heading', { name: 'Integrated team demonstration' })).toBeVisible()
+  await expect(p.getByText('720', { exact: true })).toBeVisible()
   const tabs = p.getByRole('navigation', { name: 'HR insights' })
   await tabs.getByRole('link', { name: 'Reports' }).click()
   await expect(p.getByRole('heading', { name: 'Reports', exact: true })).toBeVisible()

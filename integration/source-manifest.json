@@ -1,0 +1,786 @@
+[
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/.env.example",
+    "blob": "67d64aa4b5d427f5cf839aac14e8692169ea221b",
+    "dest": "data_engineering/.env.example",
+    "size": 187
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/.gitignore",
+    "blob": "b50d3fb1312f3cf5ded5fc71ee493c5b3361cc83",
+    "dest": "data_engineering/.gitignore",
+    "size": 153
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/DATA_DICTIONARY.md",
+    "blob": "8c45e529d31a7ec99935bff554ffe5ac5b528daa",
+    "dest": "data_engineering/DATA_DICTIONARY.md",
+    "size": 5291
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/README.md",
+    "blob": "a64b875641d8f7cd5b10ee77bed9afa9383d213e",
+    "dest": "data_engineering/README.md",
+    "size": 8326
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/__init__.py",
+    "blob": "804d420458b45766cbe1179468819f57c0ac8c15",
+    "dest": "data_engineering/__init__.py",
+    "size": 44
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/etl.py",
+    "blob": "788ef1bfcbb0db9aed1324a27aa475bf7b2649e7",
+    "dest": "data_engineering/etl.py",
+    "size": 9334
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/mongo.py",
+    "blob": "c044bf19d59ec44fec617b54937da11228685c6a",
+    "dest": "data_engineering/mongo.py",
+    "size": 7627
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/pipeline.py",
+    "blob": "007fbc0ff4b16e9683b0b2730d8bfbc74c5e74a4",
+    "dest": "data_engineering/pipeline.py",
+    "size": 4253
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/postgres.py",
+    "blob": "0dc8ddd41cae748ee5338302cfbf5a8b1098f15d",
+    "dest": "data_engineering/postgres.py",
+    "size": 4817
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/reporting.sql",
+    "blob": "d0e466b33c442ddc68f683e9a2ed8d9f9922490f",
+    "dest": "data_engineering/reporting.sql",
+    "size": 2483
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/requirements.txt",
+    "blob": "ff1d79ef73d9be79d014733380949693ab0b6d38",
+    "dest": "data_engineering/requirements.txt",
+    "size": 100
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/spark_compare.py",
+    "blob": "c1183ce565c80b0462ea92718cff1b40f76c80bf",
+    "dest": "data_engineering/spark_compare.py",
+    "size": 3254
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/synthetic.py",
+    "blob": "fd10060fe1b873a5dd85e052893b7b696aa7ea0b",
+    "dest": "data_engineering/synthetic.py",
+    "size": 4575
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/tests/__init__.py",
+    "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "dest": "data_engineering/tests/__init__.py",
+    "size": 0
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/tests/test_mongo_seed.py",
+    "blob": "099e6af1831b18ede0474cc393641b2f04be7b31",
+    "dest": "data_engineering/tests/test_mongo_seed.py",
+    "size": 6842
+  },
+  {
+    "sha": "9a2e8eebe9efade5d5dc1ecbacd23e6c012d65d5",
+    "path": "data_engineering/tests/test_pipeline.py",
+    "blob": "8b78ed4ba866ebfcc9799bfcc165458d5fbdccab",
+    "dest": "data_engineering/tests/test_pipeline.py",
+    "size": 4833
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/.env.example",
+    "blob": "51eb853191bb0a8e8b6d9b7ff1ea424420854473",
+    "dest": "ml/.env.example",
+    "size": 27
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/.gitignore",
+    "blob": "498fca0ccf6c9435ccb7c261a8497c7566508207",
+    "dest": "ml/.gitignore",
+    "size": 143
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/README.md",
+    "blob": "4dd1806d6c4c0e2f458c02293ae8a962876bcdbd",
+    "dest": "ml/README.md",
+    "size": 5107
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/__init__.py",
+    "blob": "27be4b00d9b2a5da897284e66d573f33b4ed443f",
+    "dest": "ml/__init__.py",
+    "size": 41
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/data/data_dictionary.md",
+    "blob": "94f2d67c2cf983040f5f7c0f3c87ba18ebeba42a",
+    "dest": "ml/data/data_dictionary.md",
+    "size": 4619
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/docs/architecture.md",
+    "blob": "8a9bdded9ea8b71ba838b73a6176ee374ca27f1f",
+    "dest": "ml/docs/architecture.md",
+    "size": 1279
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/docs/backend_integration.md",
+    "blob": "0385573c81267393b34e6d29e772f3e0d0912293",
+    "dest": "ml/docs/backend_integration.md",
+    "size": 2870
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/docs/demonstration_guide.md",
+    "blob": "f2f9394597263d8668c98c686b1dd25e860d64a5",
+    "dest": "ml/docs/demonstration_guide.md",
+    "size": 1214
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/docs/model_documentation.md",
+    "blob": "59a1ecdb79646830e3e65ac8fe6047f67850667e",
+    "dest": "ml/docs/model_documentation.md",
+    "size": 2894
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/notebooks/01_exploratory_data_analysis.ipynb",
+    "blob": "02b95c2bb4e33ced2cc6524a936a0e5936505347",
+    "dest": "ml/notebooks/01_exploratory_data_analysis.ipynb",
+    "size": 1533
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/notebooks/02_payroll_regression.ipynb",
+    "blob": "e74462bae50615e30468c9b0326efba0f51c7256",
+    "dest": "ml/notebooks/02_payroll_regression.ipynb",
+    "size": 1527
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/notebooks/03_attendance_classification.ipynb",
+    "blob": "3a65632f7f3a9c31877d9c65b85cf34c31201107",
+    "dest": "ml/notebooks/03_attendance_classification.ipynb",
+    "size": 1734
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/notebooks/04_department_clustering.ipynb",
+    "blob": "7cf1a57dc94eaa07b3e58173f9c4f79558510dcd",
+    "dest": "ml/notebooks/04_department_clustering.ipynb",
+    "size": 1606
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/requirements-dev.txt",
+    "blob": "8674ce1428ff2f85630729eaba956618b7f07c76",
+    "dest": "ml/requirements-dev.txt",
+    "size": 47
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/requirements.txt",
+    "blob": "4f50184b92fec84eadbeef81b934f752162acfbf",
+    "dest": "ml/requirements.txt",
+    "size": 99
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/run_all.py",
+    "blob": "0fe2beb8aec996abb8af965d173942f60cc4efe5",
+    "dest": "ml/run_all.py",
+    "size": 397
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/scripts/analyze_data.py",
+    "blob": "d2d8e4a99a3f4a6f30aed6869ced5293f1ab4263",
+    "dest": "ml/scripts/analyze_data.py",
+    "size": 143
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/scripts/evaluate_models.py",
+    "blob": "5d75e2aaedda77b12d4c171ab05423fdbaeb8631",
+    "dest": "ml/scripts/evaluate_models.py",
+    "size": 411
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/scripts/generate_data.py",
+    "blob": "c75c387e3a891552ed13607c6173b654a613fcca",
+    "dest": "ml/scripts/generate_data.py",
+    "size": 145
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/scripts/run_predictions.py",
+    "blob": "bdb882fe56935a83eedccc6f8a8dcf0adbb06b1b",
+    "dest": "ml/scripts/run_predictions.py",
+    "size": 132
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/scripts/train_models.py",
+    "blob": "329b5917a7c8b9b9db265077c0f33f13020196ae",
+    "dest": "ml/scripts/train_models.py",
+    "size": 139
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/services/__init__.py",
+    "blob": "4826164980b0b623057363ea0a70e2eb5f088025",
+    "dest": "ml/services/__init__.py",
+    "size": 171
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/services/attendance_validation.py",
+    "blob": "e34fe49047345d0c931d9d319965b9a7707b509d",
+    "dest": "ml/services/attendance_validation.py",
+    "size": 186
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/services/payroll_forecast.py",
+    "blob": "d6bc92ee7e4f8dac21113f927828fb80fbb8b89c",
+    "dest": "ml/services/payroll_forecast.py",
+    "size": 156
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/src/__init__.py",
+    "blob": "05f261d11cbb008668371cf6ad591b16fd6346bf",
+    "dest": "ml/src/__init__.py",
+    "size": 46
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/src/classification.py",
+    "blob": "b159cc38c817753a4656b24a79ce38c514322b31",
+    "dest": "ml/src/classification.py",
+    "size": 1272
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/src/clustering.py",
+    "blob": "0ae3b321d1bfc9fb38d16abb9f29dd41acdde756",
+    "dest": "ml/src/clustering.py",
+    "size": 868
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/src/config.py",
+    "blob": "1637805d8259892ee779b849045e9af290c6ab42",
+    "dest": "ml/src/config.py",
+    "size": 396
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/src/data_generation.py",
+    "blob": "0ca141fbe77560942a92148203b9ab81ad6c82a2",
+    "dest": "ml/src/data_generation.py",
+    "size": 4138
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/src/data_preprocessing.py",
+    "blob": "e0f1ea59f6502e48979b96990b9ff7e365eddf78",
+    "dest": "ml/src/data_preprocessing.py",
+    "size": 1075
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/src/data_validation.py",
+    "blob": "6fdb945d47bbd9f289ec295cee42448dd15f3cf2",
+    "dest": "ml/src/data_validation.py",
+    "size": 3071
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/src/demo.py",
+    "blob": "17236c5cc5e06e2057e25eb66837b1d5cd58f268",
+    "dest": "ml/src/demo.py",
+    "size": 851
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/src/evaluation.py",
+    "blob": "521b5e2fe5847d434e4be4a1a698764511a56c64",
+    "dest": "ml/src/evaluation.py",
+    "size": 3290
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/src/feature_engineering.py",
+    "blob": "c8ed728da157b7310cfc05ba88f7ac057b0fdb81",
+    "dest": "ml/src/feature_engineering.py",
+    "size": 2993
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/src/inference.py",
+    "blob": "a191f01f84029a3019fb33c85e40a06ac948b2cc",
+    "dest": "ml/src/inference.py",
+    "size": 4769
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/src/regression.py",
+    "blob": "3ed7b62b8240e7b38e9ade81a18e755854915233",
+    "dest": "ml/src/regression.py",
+    "size": 1379
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/src/train_all.py",
+    "blob": "007acdf0cd5abd5f7e7e9738ec37f0c199fc5dba",
+    "dest": "ml/src/train_all.py",
+    "size": 2014
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/src/visualization.py",
+    "blob": "22b945ed0e2d485196a2c510b79cc760067d4ce1",
+    "dest": "ml/src/visualization.py",
+    "size": 4793
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/tests/conftest.py",
+    "blob": "b42990da8e8f3256928844e88d0d0800379404c9",
+    "dest": "ml/tests/conftest.py",
+    "size": 316
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/tests/test_classification.py",
+    "blob": "aaa82da8b8c996236bff7bb1b75d696777d230c9",
+    "dest": "ml/tests/test_classification.py",
+    "size": 525
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/tests/test_clustering.py",
+    "blob": "fcc9f8af674fe8f06806ed5f657de5f0b2ab0790",
+    "dest": "ml/tests/test_clustering.py",
+    "size": 546
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/tests/test_data_generation.py",
+    "blob": "8aa8ee7feae6409d35f5acc94298b91f102c868d",
+    "dest": "ml/tests/test_data_generation.py",
+    "size": 455
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/tests/test_data_validation.py",
+    "blob": "fba03d5c6fda9ec1d6f1f263b93061444f83d0b2",
+    "dest": "ml/tests/test_data_validation.py",
+    "size": 389
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/tests/test_inference.py",
+    "blob": "37cf98137b18e0161d14c5871cb568199af43b92",
+    "dest": "ml/tests/test_inference.py",
+    "size": 2420
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/tests/test_preprocessing.py",
+    "blob": "268d4535be76a8db1b3fc0570bcedc0c028c64f3",
+    "dest": "ml/tests/test_preprocessing.py",
+    "size": 808
+  },
+  {
+    "sha": "28c3bed8243c6ad62554ce3c7e9174ec57ab9a0d",
+    "path": "ml/tests/test_regression.py",
+    "blob": "0820c2b17bfffcb134348041aaf41446c1619f60",
+    "dest": "ml/tests/test_regression.py",
+    "size": 790
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": ".gitignore",
+    "blob": "5b8723aa31bcf9d6cad7547e1278d5e976a4be5e",
+    "dest": "modules/genai-analytics/.gitignore",
+    "size": 92
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "backend/.env.example",
+    "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "dest": "modules/genai-analytics/backend/.env.example",
+    "size": 0
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "backend/analytics/aggregate_service.py",
+    "blob": "a06da16f1e04db8647d71ebccb1f4d6b5d723070",
+    "dest": "modules/genai-analytics/backend/analytics/aggregate_service.py",
+    "size": 1003
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "backend/llm_client.py",
+    "blob": "98d1e8ca82047cc7e78cad33c5d708e496e866fc",
+    "dest": "modules/genai-analytics/backend/llm_client.py",
+    "size": 847
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "backend/main.py",
+    "blob": "1382a8ccec50d2074e11819d96e6a04596b23dda",
+    "dest": "modules/genai-analytics/backend/main.py",
+    "size": 3127
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "backend/prompts/chatbot.py",
+    "blob": "c05a21ee2aa5191d06ac5ab14c3a7288170d056b",
+    "dest": "modules/genai-analytics/backend/prompts/chatbot.py",
+    "size": 733
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "backend/prompts/content.py",
+    "blob": "cc14ea68ffe85d24d1982cc87eaf3c4ee8075585",
+    "dest": "modules/genai-analytics/backend/prompts/content.py",
+    "size": 646
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "backend/prompts/report.py",
+    "blob": "a18cc7fbe83e2e9d69b5aa86c4429a02f647b0c9",
+    "dest": "modules/genai-analytics/backend/prompts/report.py",
+    "size": 664
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "backend/services/chatbot_service.py",
+    "blob": "ecdcc3d2cfa650ac10c64886c171ca6ab3bfbde2",
+    "dest": "modules/genai-analytics/backend/services/chatbot_service.py",
+    "size": 333
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "backend/services/content_service.py",
+    "blob": "928520e736dcb0a08950f7595f436e41319e2cbf",
+    "dest": "modules/genai-analytics/backend/services/content_service.py",
+    "size": 371
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "backend/services/report_service.py",
+    "blob": "677362f78ee687ff8eb4d50f0a7aeab81a9ca727",
+    "dest": "modules/genai-analytics/backend/services/report_service.py",
+    "size": 307
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "backend/tests/test_cases.md",
+    "blob": "ce558489c9adc3e6d5c3f7917670fd007e2fd200",
+    "dest": "modules/genai-analytics/backend/tests/test_cases.md",
+    "size": 718
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/.gitignore",
+    "blob": "a547bf36d8d11a4f89c59c144f24795749086dd1",
+    "dest": "modules/genai-analytics/frontend/.gitignore",
+    "size": 253
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/.oxlintrc.json",
+    "blob": "6fa991dad24b57eb19c9cefba8ea12fd1870ed07",
+    "dest": "modules/genai-analytics/frontend/.oxlintrc.json",
+    "size": 245
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/README.md",
+    "blob": "0a9416661aa3c1b6ffb981d6e4092eb5f86713b8",
+    "dest": "modules/genai-analytics/frontend/README.md",
+    "size": 1267
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/index.html",
+    "blob": "0fca6f0434183b2c6f46d5336c59f6954c56b470",
+    "dest": "modules/genai-analytics/frontend/index.html",
+    "size": 360
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/package-lock.json",
+    "blob": "63a4a3bbe52defa99fe0a6f4c0b58919aa0c3ef5",
+    "dest": "modules/genai-analytics/frontend/package-lock.json",
+    "size": 71608
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/package.json",
+    "blob": "e819c17d3edabe9a6776b9c053e139b069830a52",
+    "dest": "modules/genai-analytics/frontend/package.json",
+    "size": 585
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/public/favicon.svg",
+    "blob": "6893eb13237060adc0c968a690149a49faa2d7d3",
+    "dest": "modules/genai-analytics/frontend/public/favicon.svg",
+    "size": 9522
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/public/icons.svg",
+    "blob": "e9522193d9f796a9748e9ad8c952a5df73c87db9",
+    "dest": "modules/genai-analytics/frontend/public/icons.svg",
+    "size": 5031
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/src/App.css",
+    "blob": "1d6484fc5effd737aa2187bf326f0021e9b960a4",
+    "dest": "modules/genai-analytics/frontend/src/App.css",
+    "size": 3460
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/src/App.tsx",
+    "blob": "17f06aeeabab990a7b6ea43a0a817778055d1f0f",
+    "dest": "modules/genai-analytics/frontend/src/App.tsx",
+    "size": 9339
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/src/Chatbot.css",
+    "blob": "5498ebfb37a35b2cbf8a91ee30b1d1fd068e76c6",
+    "dest": "modules/genai-analytics/frontend/src/Chatbot.css",
+    "size": 1162
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/src/Chatbot.tsx",
+    "blob": "3c8c50e3c1d1633cf45739d4281b596d6e57e310",
+    "dest": "modules/genai-analytics/frontend/src/Chatbot.tsx",
+    "size": 2483
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/src/ContentGenerator.css",
+    "blob": "ab3379ad71ec9963110f756486e69384dce71f7f",
+    "dest": "modules/genai-analytics/frontend/src/ContentGenerator.css",
+    "size": 1300
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/src/ContentGenerator.tsx",
+    "blob": "25ba2a8c070d4f104e4de2ecbbaf02c19a7bf62b",
+    "dest": "modules/genai-analytics/frontend/src/ContentGenerator.tsx",
+    "size": 2732
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/src/ReportGenerator.css",
+    "blob": "46ec2ac621f4d2a101da90de8cd511454cc551e2",
+    "dest": "modules/genai-analytics/frontend/src/ReportGenerator.css",
+    "size": 942
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/src/ReportGenerator.tsx",
+    "blob": "177c14b23d416935ee2b68392702023a357bcd37",
+    "dest": "modules/genai-analytics/frontend/src/ReportGenerator.tsx",
+    "size": 2435
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/src/assets/hero.png",
+    "blob": "02251f4b956c55af2d76fd0788124d7eee2b45eb",
+    "dest": "modules/genai-analytics/frontend/src/assets/hero.png",
+    "size": 13057
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/src/assets/react.svg",
+    "blob": "6c87de9bb3358469122cc991d5cf578927246184",
+    "dest": "modules/genai-analytics/frontend/src/assets/react.svg",
+    "size": 4126
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/src/assets/vite.svg",
+    "blob": "5101b674df391399da71c767aa5c976426c9dc7a",
+    "dest": "modules/genai-analytics/frontend/src/assets/vite.svg",
+    "size": 8709
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/src/index.css",
+    "blob": "5fb33130220482ba51683f2f43660cca10f174d9",
+    "dest": "modules/genai-analytics/frontend/src/index.css",
+    "size": 2169
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/src/main.tsx",
+    "blob": "bef5202a32cbd0632c43de40f6e908532903fd42",
+    "dest": "modules/genai-analytics/frontend/src/main.tsx",
+    "size": 230
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/tsconfig.app.json",
+    "blob": "6830b6f759f55aec32f0a2fd367ee63cf68db8b7",
+    "dest": "modules/genai-analytics/frontend/tsconfig.app.json",
+    "size": 655
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/tsconfig.json",
+    "blob": "1ffef600d959ec9e396d5a260bd3f5b927b2cef8",
+    "dest": "modules/genai-analytics/frontend/tsconfig.json",
+    "size": 119
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/tsconfig.node.json",
+    "blob": "8455dcbc2c947322adef8783a42741878edaea9c",
+    "dest": "modules/genai-analytics/frontend/tsconfig.node.json",
+    "size": 558
+  },
+  {
+    "sha": "59dff2a2d876f32a5f0b134c0eeea401d842b383",
+    "path": "frontend/vite.config.ts",
+    "blob": "9982072c14949379a05b48f656856691a6f0ab86",
+    "dest": "modules/genai-analytics/frontend/vite.config.ts",
+    "size": 161
+  },
+  {
+    "sha": "47c3ed3ab3957931433a55b6974c238696408b30",
+    "path": ".dockerignore",
+    "blob": "39eec61be0a4bb976aa9c23dcd4ac300cef5bc23",
+    "dest": "modules/payroll-cloud/.dockerignore",
+    "size": 62
+  },
+  {
+    "sha": "47c3ed3ab3957931433a55b6974c238696408b30",
+    "path": ".gitignore",
+    "blob": "4257bbae2414f70982b9cedeb98580340f405f88",
+    "dest": "modules/payroll-cloud/.gitignore",
+    "size": 61
+  },
+  {
+    "sha": "47c3ed3ab3957931433a55b6974c238696408b30",
+    "path": "Dockerfile",
+    "blob": "eacf1b8baf6d70c26486edd547d0564376e222fa",
+    "dest": "modules/payroll-cloud/Dockerfile",
+    "size": 210
+  },
+  {
+    "sha": "47c3ed3ab3957931433a55b6974c238696408b30",
+    "path": "aws/README.md",
+    "blob": "fa28739d10a7e954c531f1633a3e2b855d6aab01",
+    "dest": "modules/payroll-cloud/aws/README.md",
+    "size": 477
+  },
+  {
+    "sha": "47c3ed3ab3957931433a55b6974c238696408b30",
+    "path": "aws/deploy.sh",
+    "blob": "10672fe3a2f647832bd348b00ecdc888edcce51d",
+    "dest": "modules/payroll-cloud/aws/deploy.sh",
+    "size": 420
+  },
+  {
+    "sha": "47c3ed3ab3957931433a55b6974c238696408b30",
+    "path": "docker-compose.yml",
+    "blob": "5f4d30886f48b576432e3c3eb7366b0705137f0e",
+    "dest": "modules/payroll-cloud/docker-compose.yml",
+    "size": 202
+  },
+  {
+    "sha": "47c3ed3ab3957931433a55b6974c238696408b30",
+    "path": "payroll/__init__.py",
+    "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "dest": "modules/payroll-cloud/payroll/__init__.py",
+    "size": 0
+  },
+  {
+    "sha": "47c3ed3ab3957931433a55b6974c238696408b30",
+    "path": "payroll/calculator.py",
+    "blob": "7ab26ab6d4b19414052c4b20dbb34320023778f5",
+    "dest": "modules/payroll-cloud/payroll/calculator.py",
+    "size": 1372
+  },
+  {
+    "sha": "47c3ed3ab3957931433a55b6974c238696408b30",
+    "path": "payslips/__init__.py",
+    "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "dest": "modules/payroll-cloud/payslips/__init__.py",
+    "size": 0
+  },
+  {
+    "sha": "47c3ed3ab3957931433a55b6974c238696408b30",
+    "path": "payslips/generator.py",
+    "blob": "560e979b304050b976f28dcbafc29d5eb61ed055",
+    "dest": "modules/payroll-cloud/payslips/generator.py",
+    "size": 1815
+  },
+  {
+    "sha": "47c3ed3ab3957931433a55b6974c238696408b30",
+    "path": "requirements.txt",
+    "blob": "7fefecf69ad32828a855382617da75ca597df0eb",
+    "dest": "modules/payroll-cloud/requirements.txt",
+    "size": 752
+  },
+  {
+    "sha": "47c3ed3ab3957931433a55b6974c238696408b30",
+    "path": "tests/test_calculator.py",
+    "blob": "01fc103c9ff1ddb246ed9600f24ce13024495fd6",
+    "dest": "modules/payroll-cloud/tests/test_calculator.py",
+    "size": 976
+  },
+  {
+    "sha": "47c3ed3ab3957931433a55b6974c238696408b30",
+    "path": "tests/test_payslip.py",
+    "blob": "747eb04fd80194919d43f90eebac414e14f90a47",
+    "dest": "modules/payroll-cloud/tests/test_payslip.py",
+    "size": 1286
+  }
+]

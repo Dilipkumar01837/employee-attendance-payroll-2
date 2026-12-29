@@ -1546,3 +1546,73 @@ dialog p + form {
     gap: 14px;
   }
 }
+
+.integrationDashboard {
+  display: grid;
+  gap: 18px;
+}
+.integrationNote {
+  padding: 22px;
+  min-width: 0;
+}
+.integrationNote p {
+  margin: 8px 0 14px;
+}
+.integrationMetrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(142px, 1fr));
+  gap: 12px;
+}
+.integrationMetric {
+  padding: 16px;
+  min-width: 0;
+}
+.integrationMetric p {
+  margin: 0 0 8px;
+}
+.integrationMetric strong,
+.integrationLarge {
+  font-size: 28px;
+  color: #086151;
+}
+.integrationColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.integrationFacts {
+  margin: 10px 0;
+}
+.integrationFacts div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.integrationFacts dd {
+  margin: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.integrationBar {
+  margin: 12px 0;
+}
+.integrationTrack {
+  height: 8px;
+  background: #e6efec;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-top: 5px;
+}
+.integrationTrack i {
+  display: block;
+  height: 100%;
+  background: #0c6556;
+}
+@media (max-width: 700px) {
+  .integrationColumns {
+    grid-template-columns: 1fr;
+  }
+}

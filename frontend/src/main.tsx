@@ -44,6 +44,7 @@ import { Attendance } from './Attendance'
 import { Leave } from './Leave'
 import { Payroll } from './Payroll'
 import { InsightSlot } from './Insights'
+import { IntegratedAnalytics } from './IntegratedAnalytics'
 import { canOpenInsight, insightRoutes } from './insightsContract'
 import type { InsightModule } from './insightsContract'
 import './style.css'
@@ -389,7 +390,11 @@ function Workspace({
                 <Route
                   key={module}
                   path={route.path}
-                  element={<InsightSlot module={module as InsightModule} />}
+                  element={
+                    <InsightSlot module={module as InsightModule}>
+                      {module === 'analytics' ? <IntegratedAnalytics /> : undefined}
+                    </InsightSlot>
+                  }
                 />
               ))}
               <Route path="/profile" element={<Profile />} />
