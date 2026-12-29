@@ -27,7 +27,7 @@ Open http://localhost:5173. Sign in with employee@example.test, hr@example.test 
 - Authenticated workspace response contains only the logged-in employee's records (HR/Admin team scope); no password hashes or session secrets are exposed. The UI uses narrow commands for each mutation and reloads server state.
 - Payroll generation and ML inference are documented in OpenAPI; the connected payroll UI supports viewing/review/approval and server PDF. Models are advisory, not automated decisions.
 - Data seeded using Varshini's synthetic generator, ETL, and reconciliation; no ID suffix matching. For local demo, SQLite persists the small state with transactional updates. MongoDB is an opt-in adapter using the existing collection setup and indexes, requiring a replica set/Atlas and an isolated, empty database ending in `_dev`. Set MONGODB_URI and MONGODB_DATABASE before starting; never use operational or teammate databases. No live Mongo cluster tested here. This adapter reads the bounded demo dataset in a transaction; it is not suitable for unbounded production traffic.
-- GenAI and analytics use the team's service functions. Enable AI only after a key and provider permission are available: OPENAI_API_KEY and WORKFORCE_AI_ENABLED=1 in the server process. No raw employee records are passed in the report context. User-entered prompts must be fictional/non-sensitive. AI outputs are drafts. Without a key, endpoints return 503 rather than fabricated content.
+- GenAI and analytics use the team's service functions. Enable AI only after a key and provider permission are available; see the provider configuration below. No raw employee records are passed in the report context. User-entered prompts must be fictional/non-sensitive. AI outputs are drafts. Without a key, endpoints return 503 rather than fabricated content.
 - ML: from the root, run the teammate training commands (inside ml, using the same Python):
   ```
   python scripts/generate_data.py
@@ -36,6 +36,21 @@ Open http://localhost:5173. Sign in with employee@example.test, hr@example.test 
   ```
   Model binaries are local, ignored by Git. Forecast endpoint accepts a department and last completed month; the server derives three months of approved payroll and attendance. Attendance validation takes a record_id; server resolves authoritative clocks and duplicate flag. Missing artifacts return 503. Use trusted locally generated artifacts only.
 - PostgreSQL reporting remains in the data-engineering module; latest database branch migration must be reviewed with its owner before selecting the final deployment architecture. This branch deliberately retains the previously reviewed module snapshots rather than overriding latest teammate branches.
+
+## Configure the generative AI provider
+
+Groq is the recommended low-cost option for this fictional-data demonstration. It is distinct from xAI Grok. In a root-level `.env` file (ignored by Git), or in the backend process environment, set:
+
+```dotenv
+WORKFORCE_AI_ENABLED=1
+WORKFORCE_AI_PROVIDER=groq
+GROQ_MODEL=openai/gpt-oss-20b
+GROQ_API_KEY=replace_with_your_rotated_key
+```
+
+Obtain or rotate your key in your [Groq Console](https://console.groq.com/keys). Never paste it into source code, commit it, or bundle it in Vite. Restart the backend after changing its environment. The same UI chat, report and draft routes will use the selected provider. Alternately set `WORKFORCE_AI_PROVIDER=openai` with `OPENAI_API_KEY` and optionally `OPENAI_MODEL`, or `WORKFORCE_AI_PROVIDER=xai` with `XAI_API_KEY` and optionally `XAI_MODEL`. Provider selection is server-only, with no automatic fallback or arbitrary endpoint URLs. Missing credentials/failed provider requests return 503. A single request has a 30-second timeout and a 2048-token output budget; usage quotas and fees remain provider/account dependent.
+
+Run `python -m unittest backend.test_ai -v` for mocked provider contract and authenticated endpoint checks. These are not proof of real provider connectivity or model quality; a live smoke test using a fresh key is still required. Do not send actual employee or payroll data.
 
 ## Verify
 

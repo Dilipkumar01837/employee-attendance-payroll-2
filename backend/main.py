@@ -65,6 +65,8 @@ def analytics(d,day):
         "department_distribution":dict(Counter(p["dept"] for p in active.values())),
         "leave_distribution":dict(Counter(r["kind"] for r in d["requests"] if r["status"]=="Approved" and r["kind"]!="Correction"))}) | {"date":day,"unobserved":len(active)-len(shifts),"attendance_percentage":round(100*present/len(shifts),2) if shifts else None}
 def create_app(store=None, secret=None, demo_password=None):
+    from dotenv import load_dotenv
+    load_dotenv(ROOT / ".env")
     secret = secret or os.environ.get("WORKFORCE_JWT_SECRET")
     if not secret or len(secret)<32: raise RuntimeError("Set WORKFORCE_JWT_SECRET (at least 32 characters)")
     if store is None:
@@ -278,7 +280,12 @@ def create_app(store=None, secret=None, demo_password=None):
         except ValueError: fail(422,"Invalid model inputs")
         except ModelError: fail(503,"Trained model unavailable")
     def ai_enabled():
-        if os.environ.get("WORKFORCE_AI_ENABLED")!="1" or not os.environ.get("OPENAI_API_KEY"): fail(503,"AI service not configured")
+        if os.environ.get("WORKFORCE_AI_ENABLED")!="1": fail(503,"AI service not configured")
+        try:
+            from llm_client import provider_settings
+            provider_settings()
+        except (RuntimeError, ImportError):
+            fail(503,"AI service not configured")
     @app.post("/api/ai/chat")
     async def chat(body:S.Question,c=Depends(auth)):
         with access(c): pass
