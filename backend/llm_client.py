@@ -1,30 +1,56 @@
 import os
 from dotenv import load_dotenv
-from openai import AsyncOpenAI
+from google import genai
 
 load_dotenv()
 
-
 class LLMClient:
+
     def __init__(self):
-        self.api_key = os.getenv("OPENAI_API_KEY")
-        self.model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
-        self.client = None
+        api_key = os.getenv("GEMINI_API_KEY")
+        self.model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
-        if self.api_key:
-            self.client = AsyncOpenAI(api_key=self.api_key)
+        if not api_key:
+            raise RuntimeError("GEMINI_API_KEY is missing from backend/.env")
 
-    async def generate(self, system_prompt, user_prompt):
-        if not self.client:
-            raise RuntimeError("LLM API key is not configured")
+        self.client = genai.Client(api_key=api_key)
 
-        response = await self.client.chat.completions.create(
-            model=self.model,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt}
-            ],
-            temperature=0.3
-        )
+    async def generate(self, system_prompt: str, user_prompt: str) -> str:
 
-        return response.choices[0].message.content
+        try:
+            response = self.client.models.generate_content(
+                model=self.model,
+                contents=[
+                    {
+                        "role": "user",
+                        "parts": [
+                            {
+                                "text": (
+                                    f"Instructions:\n{system_prompt}\n\n"
+                                    f"User request:\n{user_prompt}"
+                                )
+                            }
+                        ]
+                    }
+                ]
+            )
+
+            result = response.text
+
+            if not result:
+                raise RuntimeError("Gemini returned an empty response.")
+
+            return result.strip()
+
+        except Exception as error:
+            print(
+                "GEMINI ERROR:",
+                type(error).__name__,
+                str(error)
+            )
+            raise RuntimeError(
+                f"Gemini request failed: {type(error).__name__}: {error}"
+            ) from error
+
+
+llm_client = LLMClient()

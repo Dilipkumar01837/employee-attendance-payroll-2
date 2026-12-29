@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
@@ -7,15 +9,26 @@ from services.chatbot_service import chat_with_employee
 from services.report_service import generate_hr_report
 from services.content_service import generate_hr_content
 
+
+# Logging configuration
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("workforce_ai")
+
+
 app = FastAPI(
     title="WorkForce AI",
     description="Generative AI and HR Analytics Services",
     version="1.0.0"
 )
 
+
+# CORS configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -56,7 +69,9 @@ class ContentRequest(BaseModel):
 
 @app.get("/")
 def home():
-    return {"message": "WorkForce AI Backend is Running"}
+    return {
+        "message": "WorkForce AI Backend is Running"
+    }
 
 
 # AI Chatbot endpoint
@@ -69,11 +84,13 @@ async def chatbot(request: ChatRequest):
             request.context
         )
         return {"response": response}
-    except Exception as error:
+
+    except Exception:
+        logger.exception("CHATBOT ERROR")
         raise HTTPException(
             status_code=503,
-            detail="Chatbot service unavailable"
-        ) from error
+            detail="Chatbot service unavailable. Check backend logs."
+        )
 
 
 # HR Report generation endpoint
@@ -83,11 +100,13 @@ async def report(request: ReportRequest):
     try:
         result = await generate_hr_report(request.data)
         return {"report": result}
-    except Exception as error:
+
+    except Exception:
+        logger.exception("REPORT GENERATION ERROR")
         raise HTTPException(
             status_code=503,
-            detail="Report generation unavailable"
-        ) from error
+            detail="Report generation unavailable. Check backend logs."
+        )
 
 
 # HR Content generation endpoint
@@ -100,11 +119,13 @@ async def content(request: ContentRequest):
             request.instructions
         )
         return {"draft": result}
-    except Exception as error:
+
+    except Exception:
+        logger.exception("CONTENT GENERATION ERROR")
         raise HTTPException(
             status_code=503,
-            detail="Content generation unavailable"
-        ) from error
+            detail="Content generation unavailable. Check backend logs."
+        )
 
 
 # HR Analytics endpoint
@@ -113,8 +134,10 @@ async def content(request: ContentRequest):
 def analytics_summary(data: dict):
     try:
         return calculate_analytics(data)
-    except Exception as error:
+
+    except Exception:
+        logger.exception("ANALYTICS ERROR")
         raise HTTPException(
             status_code=400,
-            detail="Analytics calculation failed"
-        ) from error
+            detail="Analytics calculation failed."
+        )
