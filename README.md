@@ -1,5 +1,7 @@
 # WorkForce AI — team integration review
 
+> Backend integration candidate: see [backend/README.md](backend/README.md) for the authenticated connected workspace, setup and test status. The original offline demo description below is retained for reproducibility.
+
 This isolated integration candidate combines the available team submissions without modifying their feature branches or merging into main/develop. It is a **local fictional-data demonstration**, not production payroll or authenticated backend.
 
 ## Source attribution and layout

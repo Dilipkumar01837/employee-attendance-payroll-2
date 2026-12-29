@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { liveMode, downloadIssuedPayslip } from './liveApi'
 import { Download, FileText } from 'lucide-react'
 import {
   advanceSlip,
@@ -139,7 +140,8 @@ function Statement({ slip: s, close }: { slip: Slip; close: () => void }) {
             onClick={async () => {
               setBusy(true)
               try {
-                await download(s, employee)
+                if (liveMode) await downloadIssuedPayslip(s.id)
+                else await download(s, employee)
               } catch {
                 setError('PDF export failed. Please try again.')
               } finally {
