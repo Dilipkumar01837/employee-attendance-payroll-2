@@ -8,3 +8,6 @@ dist/
 *.joblib
 
 backend/*.sqlite*
+.local/
+frontend/test-results/
+frontend/playwright-report/

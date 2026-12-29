@@ -1,4 +1,5 @@
 -r ../integration/requirements.txt
+-r ../ml/requirements.txt
 fastapi>=0.115,<1
 uvicorn>=0.32,<1
 PyJWT>=2.10,<3

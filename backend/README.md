@@ -67,4 +67,9 @@ The seven Python integration test methods exercise many HTTP assertions: credent
 
 ## Remaining release gates
 
-Live MongoDB/Atlas replica-set and PostgreSQL migration verification; real AI provider smoke tests with approved fictional prompts; production identity provisioning, rate limiting, TLS, secret rotation, retention and backups; review leave/payroll rules; run comprehensive connected-browser regression tests. No AWS deployment or main/develop merge was performed. Use only test data until all security and payroll policy gates are reviewed.
+Live MongoDB/Atlas replica-set and PostgreSQL migration verification; production identity provisioning, rate limiting, TLS, secret rotation, retention and backups; review leave/payroll rules; run comprehensive connected-browser regression tests. No AWS deployment or main/develop merge was performed. Use only test data until all security and payroll policy gates are reviewed.
+
+
+## Local verification on 2026-12-29
+
+See [LOCAL_QA.md](LOCAL_QA.md) for executed checks, limitations and the connected browser regression command. Backend requirements now include the ML module's pinned dependencies so the documented training commands have matplotlib and compatible scikit-learn installed. On Windows with PowerShell script execution disabled, use `npm.cmd` in place of `npm`.

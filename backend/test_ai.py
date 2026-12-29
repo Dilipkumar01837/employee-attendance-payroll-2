@@ -35,12 +35,14 @@ class ProviderTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_provider_failure_does_not_leak(self):
         make_client = httpx.AsyncClient
-        def factory(**kwargs):
-            return make_client(transport=httpx.MockTransport(lambda _:httpx.Response(429,json={"error":"sensitive-provider-detail"})), **kwargs)
-        with patch.dict(os.environ, {"WORKFORCE_AI_PROVIDER":"groq","GROQ_API_KEY":"fake-test-only-key"},clear=True):
-            with patch("llm_client.httpx.AsyncClient",side_effect=factory):
-                with self.assertRaisesRegex(RuntimeError,"^AI provider request failed$"):
-                    await LLMClient().generate("System","Question")
+        for status in (401, 404, 429, 500, 503):
+            with self.subTest(status=status):
+                def factory(**kwargs):
+                    return make_client(transport=httpx.MockTransport(lambda _:httpx.Response(status,json={"error":"sensitive-provider-detail"})), **kwargs)
+                with patch.dict(os.environ, {"WORKFORCE_AI_PROVIDER":"groq","GROQ_API_KEY":"fake-test-only-key"},clear=True):
+                    with patch("llm_client.httpx.AsyncClient",side_effect=factory):
+                        with self.assertRaisesRegex(RuntimeError,"^AI provider request failed$"):
+                            await LLMClient().generate("System","Question")
 
     async def test_provider_selection(self):
         cases=[("groq","GROQ_API_KEY","api.groq.com"),("openai","OPENAI_API_KEY","api.openai.com"),("xai","XAI_API_KEY","api.x.ai")]

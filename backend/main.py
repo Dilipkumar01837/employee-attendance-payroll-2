@@ -203,8 +203,12 @@ def create_app(store=None, secret=None, demo_password=None):
                     s.update(state="closed",start=r["start"],end=r["end"],working_hours=round(hrs,2)); s.pop("started_at",None); s.pop("ended_at",None)
                 else:
                     if any(s["state"] in ("closed","ongoing") for s in shifts): fail(409,"Attendance exists during leave")
-                    for s in shifts:
-                        if s["state"]=="absent" and workday(s["date"]): s.update(state="leave",start=None,end=None,working_hours=None)
+                    for day in days(r["from"],r["to"]):
+                        s=next((s for s in shifts if s["date"]==day),None)
+                        if s is None:
+                            s={"record_id":uid("R-"),"person":r["person"],"date":day}
+                            d["shifts"].append(s)
+                        s.update(state="leave",start=None,end=None,working_hours=None)
             r["status"]=status; audit(d,p,status.lower(),"leave",id); return r
     @app.get("/api/holidays")
     def holidays(c=Depends(auth)):

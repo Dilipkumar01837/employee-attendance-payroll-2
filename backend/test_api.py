@@ -66,6 +66,12 @@ class IntegrationTest(unittest.TestCase):
         path="/api/leaves/"+r.json()["id"]+"/status"
         self.assertEqual(self.client.patch(path,headers=e,json={"status":"Approved"}).status_code,403)
         self.assertEqual(self.client.patch(path,headers=h,json={"status":"Approved"}).status_code,200)
+        attendance=self.client.get("/api/workspace",headers=e).json()["shifts"]
+        leave_day=[s for s in attendance if s["date"]==day.isoformat()]
+        self.assertEqual(len(leave_day),1)
+        self.assertEqual(leave_day[0]["state"],"leave")
+        summary=self.client.get("/api/analytics/summary",headers=h,params={"day":day.isoformat()}).json()
+        self.assertEqual(summary["on_leave"],1)
         self.assertEqual(self.client.patch(path,headers=h,json={"status":"Rejected"}).status_code,409)
         own=self.client.get("/api/workspace",headers=e).json()
         old=next(s for s in own["shifts"] if s["state"]=="closed" and s["date"]<datetime.now(IST).date().isoformat())
