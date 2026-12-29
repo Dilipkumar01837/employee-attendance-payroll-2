@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 from pandas.testing import assert_frame_equal
 
-from data_engineering import etl, mongo, pipeline, synthetic
+from data_engineering import etl, pipeline, postgres, synthetic
 
 
 class DataPipelineTests(unittest.TestCase):
@@ -72,13 +72,27 @@ class DataPipelineTests(unittest.TestCase):
                 self.assertTrue((Path(path) / relative).is_file())
 
 
-class MongoContractTests(unittest.TestCase):
-    def test_required_collections_and_unique_indexes(self):
-        self.assertEqual(set(mongo.REQUIRED), {"users", "employees", "attendance", "leaves", "payroll", "audit"})
-        self.assertIn(([("person", 1), ("date", 1)], True), mongo.INDEXES["attendance"])
-        self.assertIn(([("person", 1), ("month", 1)], True), mongo.INDEXES["payroll"])
-        for name in mongo.REQUIRED:
-            self.assertEqual(set(mongo.validator(name)["$jsonSchema"]["required"]), set(mongo.REQUIRED[name]))
+class PostgreSQLContractTests(unittest.TestCase):
+    def test_operational_contract(self):
+        self.assertEqual(set(postgres.FIELDS), {"users", "employees", "attendance", "leaves", "payroll", "audit"})
+        self.assertEqual(postgres.FIELDS["attendance"][0], "record_id")
+        self.assertIn("from", postgres.string_fields("leaves"))
+
+    def test_repository_rejects_unknown_identifiers_and_unbounded_queries(self):
+        repo = postgres.Repository(None)
+        with self.assertRaises(ValueError):
+            repo.list("employees; DROP TABLE employees", {})
+        with self.assertRaises(ValueError):
+            repo.list("employees", {"id; DROP TABLE employees": "x"})
+        with self.assertRaises(ValueError):
+            repo.list("employees", limit=1001)
+        with self.assertRaises(ValueError):
+            repo.update("employees", {}, {"dept": "x"})
+
+    def test_schema_contains_key_constraints(self):
+        sql = Path(postgres.__file__).with_name("operational.sql").read_text(encoding="utf-8-sig")
+        for constraint in ("UNIQUE(person,date)", "UNIQUE(person,month)", "REFERENCES workforce_operational.employees(id)", "gross = basic + housing + allowance", "net = gross - pension - tax"):
+            self.assertIn(constraint, sql)
 
 
 if __name__ == "__main__":

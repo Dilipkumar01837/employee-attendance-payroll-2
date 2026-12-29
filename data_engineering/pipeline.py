@@ -44,16 +44,16 @@ def reconcile(clean, counts):
 
 
 def read_clean(path):
-    from .mongo import REQUIRED, string_fields
+    from .postgres import FIELDS, string_fields
     base = Path(path) / "clean"
     # Preserve string identifiers at the CSV boundary, before inference can strip zeros.
     return {name: pd.read_csv(base / f"{name}.csv", dtype={field: str for field in string_fields(name)}, keep_default_na=True)
-            for name in REQUIRED}
+            for name in FIELDS}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["generate", "mongo-seed", "postgres-load", "postgres-export", "postgres-reconcile"])
+    parser.add_argument("action", choices=["generate", "postgres-load", "postgres-export", "postgres-reconcile"])
     parser.add_argument("--output", default="data_engineering/output")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--employees", type=int, default=180)
@@ -62,24 +62,17 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if args.action == "generate":
         run(args.output, args.seed, args.employees, args.year)
-    elif args.action == "mongo-seed":
-        from . import mongo
-        client, db = mongo.connect(os.environ.get("MONGODB_URI"), os.environ.get("MONGODB_DATABASE"))
-        try:
-            mongo.setup(db)
-            mongo.insert_missing(db, read_clean(args.output))
-        finally:
-            client.close()
     else:
         from . import postgres
         with postgres.connect(os.environ.get("POSTGRES_DSN")) as conn:
             if args.action == "postgres-load":
                 postgres.setup(conn)
-                postgres.load(conn, read_clean(args.output))
+                postgres.load_all(conn, read_clean(args.output))
             elif args.action == "postgres-export":
                 postgres.export(conn, Path(args.output) / "exports")
             else:
                 report = postgres.reconcile(conn, read_clean(args.output))
+                report.update(postgres.reconcile_operational(conn))
                 log = Path(args.output) / "logs" / "postgres_reconciliation.json"
                 log.parent.mkdir(parents=True, exist_ok=True)
                 log.write_text(json.dumps(report, indent=2), encoding="utf-8")
