@@ -47,14 +47,15 @@ test('weekends and office holidays do not consume leave', () => {
   assert.equal(workday(today), false)
   assert.equal(businessDays('2026-12-24', '2026-12-28'), 2)
   assert.equal(businessDays('2026-12-25', '2026-12-27'), 0)
+  assert.equal(businessDays('2026-12-31', '2027-01-01'), 1)
 })
 test('leave validates dates, reasons, overlapping intervals and annual budgets', () => {
   assert.equal(validateRequest(req, data, today), '')
+  assert.equal(validateRequest({ ...req, from: '2026-12-31', to: '2027-01-01' }, data, today), '')
   for (const patch of [
     { to: '2026-12-19' },
     { from: '2026-12-19' },
     { reason: '   ' },
-    { to: '2027-01-02' },
     { from: '2026-12-25', to: '2026-12-25' },
   ]) {
     assert.ok(validateRequest({ ...req, ...patch }, data, today))

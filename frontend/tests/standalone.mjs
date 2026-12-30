@@ -11,7 +11,7 @@ p.on('request', (r) => {
 })
 const file = pathToFileURL(resolve('demo/index.html')).href
 await p.clock.setFixedTime(new Date('2026-12-20T03:52:36Z'))
-await p.goto(file)
+await p.goto(file + "#/login")
 await p.getByRole('button', { name: 'Admin', exact: true }).click()
 await p.getByRole('button', { name: 'Sign in', exact: true }).click()
 await p.getByText('Welcome back, Meera').waitFor()

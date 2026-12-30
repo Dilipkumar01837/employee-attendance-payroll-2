@@ -18,7 +18,7 @@ try {
   })
   page.on('requestfailed', (r) => errors.push(r.url()))
   async function login(role) {
-    await page.goto(base)
+    await page.goto(base.replace(/\/$/, "") + "/#/login")
     await page.getByLabel('Work email', { exact: true }).fill(role + '@example.test')
     await page.getByLabel('Password', { exact: true }).fill(password)
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()

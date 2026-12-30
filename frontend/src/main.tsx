@@ -38,6 +38,7 @@ import type { Person, Data } from './domain'
 import { fixtures } from './fixtures'
 import { Avatar, Brand, Context, Empty, ErrorLine, Modal } from './ui'
 import { Landscape } from './Landscape'
+import { Landing } from './Landing'
 import { Overview, Holidays } from './Overview'
 import { People, Profile } from './People'
 import { Attendance } from './Attendance'
@@ -455,6 +456,7 @@ function DemoApp() {
   const [today, setToday] = useState(() => ist().date)
   const [toast, setToast] = useState('')
   const go = useNavigate()
+  const location = useLocation()
   useEffect(() => {
     const timer = setInterval(() => setToday(ist().date), 1000)
     return () => clearInterval(timer)
@@ -471,11 +473,18 @@ function DemoApp() {
     return () => clearTimeout(timer)
   }, [toast])
   const user = data.people.find((p) => p.id === id && p.active)
+  useEffect(() => {
+    if (id && !user) {
+      save({ id: '', data })
+      go('/login', { replace: true })
+    }
+  }, [id, user, data, go])
   function enter(id: string) {
     save({ id, data })
     setToast('')
-    go('/', { replace: true })
+    go(id ? '/' : '/login', { replace: true })
   }
+  if (!user && location.pathname === '/' && !id) return <Landing />
   if (!user) return <Login enter={enter} reset={() => save({ id: '', data: fixtures() })} />
   return (
     <Context.Provider
@@ -565,12 +574,14 @@ function ConnectedApp() {
   const pending = useRef(false)
   const generation = useRef(0)
   const go = useNavigate()
+  const location = useLocation()
   const clear = () => {
     generation.current++
     clearSession()
     setSession(null)
     setMessage('')
     setError('')
+    go('/login', { replace: true })
   }
   useEffect(() => {
     const listener = () => clear()
@@ -585,6 +596,7 @@ function ConnectedApp() {
     const timer = setTimeout(() => setMessage(''), 3500)
     return () => clearTimeout(timer)
   }, [message])
+  if (!session && location.pathname === '/') return <Landing />
   if (!session)
     return (
       <ConnectedLogin

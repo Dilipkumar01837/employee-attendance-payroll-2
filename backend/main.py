@@ -186,7 +186,7 @@ def create_app(store=None, secret=None, demo_password=None):
     def request_leave(body:S.RequestCreate,c=Depends(auth)):
         with access(c,True) as (d,p):
             r=body.model_dump(mode="json",by_alias=True,exclude_none=True); a,b=r["from"],r["to"]; kind=r["kind"]
-            if a>b or a[:4]!=b[:4]: fail(422,"Choose a valid date range within one year")
+            if a>b or (date.fromisoformat(b)-date.fromisoformat(a)).days>366: fail(422,"Choose a valid date range of up to one year")
             existing=[x for x in d["requests"] if x["person"]==p["id"] and x["status"] in ("Pending","Approved")]
             overlapping=[x for x in existing if x["from"]<=b and x["to"]>=a]
             worked=[x for x in d["shifts"] if x["person"]==p["id"] and a<=x["date"]<=b and x["state"] in ("closed","ongoing")]
@@ -196,8 +196,10 @@ def create_app(store=None, secret=None, demo_password=None):
             else:
                 if a<today() or not days(a,b) or "start" in r or "end" in r: fail(422,"Invalid leave period")
                 if worked or any(x["kind"]!="Correction" for x in overlapping): fail(409,"Overlapping attendance or leave")
-                used=sum(len(days(x["from"],x["to"])) for x in existing if x["kind"]==kind and x["from"][:4]==a[:4])
-                if used+len(days(a,b))>BUDGETS[kind]: fail(409,"Insufficient leave balance")
+                requested=days(a,b)
+                for year in {day[:4] for day in requested}:
+                    used=sum(sum(day.startswith(year) for day in days(x["from"],x["to"])) for x in existing if x["kind"]==kind)
+                    if used+sum(day.startswith(year) for day in requested)>BUDGETS[kind]: fail(409,"Insufficient leave balance")
             r.update(id=uid("LV-"),person=p["id"],status="Pending"); d["requests"].append(r)
             audit(d,p,"submit","leave",r["id"]); return r
     @app.patch("/api/leaves/{id}/status")

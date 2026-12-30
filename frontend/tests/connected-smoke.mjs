@@ -10,7 +10,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 940 } })
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.goto('http://127.0.0.1:5173')
+  await page.goto('http://127.0.0.1:5173/#/login')
   async function login(role) {
     await page.getByLabel('Work email').fill(role + '@example.test')
     await page.getByLabel('Password').fill(password)

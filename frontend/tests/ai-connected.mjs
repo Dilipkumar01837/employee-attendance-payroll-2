@@ -8,7 +8,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 try {
   const page = await browser.newPage()
   for (const task of tasks) {
-    await page.goto('http://127.0.0.1:5173')
+    await page.goto('http://127.0.0.1:5173/#/login')
     await page
       .getByLabel('Work email', { exact: true })
       .fill((task === 'chat' ? 'employee' : 'hr') + '@example.test')

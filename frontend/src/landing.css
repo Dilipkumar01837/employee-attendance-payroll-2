@@ -1,0 +1,39 @@
+.landing{position:relative;isolation:isolate;overflow-x:clip;background:#bfe1db;color:var(--ink)}
+.landing-scenery{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#bfe1db;overflow:hidden}
+.landing-scenery .landscape{z-index:0}
+.landing-canvas,.landing-canvas canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.landing-header{position:absolute;z-index:2;top:0;left:0;right:0;padding:24px clamp(20px,5vw,76px);display:flex;align-items:center;justify-content:space-between;gap:14px}
+.landing-signin,.landing-cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:650;border-radius:10px;min-height:44px;padding:12px 19px}
+.landing-signin{background:#f9fff9e8;box-shadow:0 3px 15px #143b3420;color:#144d41}
+.landing-cta{background:#0b6956;color:white;box-shadow:0 7px 21px #073c332c;width:max-content;max-width:100%;text-align:center}
+.landing-cta:hover{background:#084b3e}
+.landing-screen{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:clamp(24px,6vw,88px);position:relative}
+.landing-hero{align-items:flex-start;padding-top:clamp(116px,20vh,215px)}
+.landing-intro{max-width:680px;padding:clamp(22px,3vw,48px);background:linear-gradient(120deg,#f6fbf5f2,#f6fbf5bd);border:1px solid #ffffffa0;border-radius:24px;box-shadow:0 20px 75px #15372c25;backdrop-filter:blur(12px)}
+.landing-intro h1{font-size:clamp(38px,5.8vw,76px);line-height:1.03;letter-spacing:-.065em;font-weight:730}
+.landing-intro p,.landing-card p{font-size:clamp(16px,1.8vw,21px);line-height:1.55;margin:22px 0;color:#314e4b;max-width:48ch}
+.landing-intro small{display:block;margin-top:17px;color:#3f6158;font-size:12px}
+.landing-scroll{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;color:#103e35;background:#f8fff5ed;border-radius:30px;padding:10px 17px;box-shadow:0 3px 15px #143b3435}
+.landing-stage{justify-content:flex-start;perspective:1000px}
+.stage-1{justify-content:flex-end}
+.landing-card{max-width:530px;width:100%;padding:clamp(24px,4vw,50px);background:#f9fff9f2;backdrop-filter:blur(16px);border:1px solid #fff;border-radius:24px;box-shadow:0 20px 65px #102e2b40;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s ease-out}
+.landing-time{text-transform:uppercase;font-size:12px;font-weight:750;letter-spacing:.16em;color:var(--primary)}
+.landing-card h2{font-size:clamp(32px,4vw,52px);line-height:1.1;margin-top:15px;letter-spacing:-.055em}
+.landing-module{display:flex;align-items:center;gap:14px;border-top:1px solid #d2e4dc;padding-top:20px}
+.landing-icon{background:#dceee5;color:var(--primary);border-radius:12px;padding:13px;display:grid;place-items:center}
+.landing-icon svg{width:25px;height:25px}
+.landing-module strong,.landing-module span:not(.landing-icon){display:block}
+.landing-module div span{color:#49635e;font-size:13px}
+.landing-card .landing-cta{margin-top:24px}
+@media(max-width:600px){.landing-header{padding:19px 18px}.landing-header .brand{font-size:18px}.landing-header .brand svg{width:32px;height:32px;margin-right:6px}.landing-signin{padding:10px 13px}.landing-screen{padding:24px 18px}.landing-hero{padding-top:112px;padding-bottom:90px}.landing-intro{padding:23px}.landing-intro h1 br{display:none}.landing-intro p,.landing-card p{margin:18px 0}.landing-card{align-self:flex-end;margin-bottom:55px}.landing-scroll{bottom:22px}}
+@media(prefers-reduced-motion:reduce){.landing-card{transition:none;transform:none}}
+@media(max-width:600px){.landing-scenery .landscape{width:192vh;left:auto;right:0}}
+/* The supplied reference uses a soft radial wash and a fixed, quiet header. */
+.landing-header{position:fixed;background:linear-gradient(#f4f8f5e6,#f4f8f500)}
+.landing-hero{align-items:center;padding-top:110px;background:radial-gradient(ellipse 70% 58% at 16% 50%,#f4f8f5f2 35%,#f4f8f500 100%)}
+.landing-intro{background:transparent;border:0;box-shadow:none;backdrop-filter:none;padding:0}
+.landing-intro h1{font-size:clamp(42px,7.4vw,104px);line-height:.98;max-width:11ch;text-wrap:balance}
+.landing-intro p{max-width:34ch}
+.landing-card{max-width:430px;background:#ffffffe0}
+.landing-card h2{font-size:clamp(27px,3vw,36px)}
+@media(max-width:700px){.landing-hero{background:radial-gradient(ellipse 130% 36% at 40% 50%,#f4f8f5f2 45%,#f4f8f500 100%)}.landing-intro{padding:0}.landing-card{align-self:center;margin-bottom:0}}

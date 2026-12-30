@@ -45,7 +45,7 @@ async function fits(p: Page) {
 }
 test.beforeEach(async ({ page: p }) => {
   await p.clock.setFixedTime(new Date('2026-12-20T03:52:36Z'))
-  await p.goto('/')
+  await p.goto('/#/login')
 })
 test('sign-in errors, keyboard, employee route guard and session restoration', async ({ page: p }) => {
   await snap(p, 'login')

@@ -225,7 +225,7 @@ export function workday(date: string) {
   return !holidays[date.slice(5)] && ![0, 6].includes(new Date(date + 'T00:00:00Z').getUTCDay())
 }
 export function businessDays(from: string, to: string) {
-  if (!from || !to || from > to || from.slice(0, 4) !== to.slice(0, 4)) return 0
+  if (!from || !to || from > to) return 0
   let days = 0
   for (let d = from; d <= to; d = offset(d, 1)) if (workday(d)) days++
   return days
@@ -238,10 +238,13 @@ export function remaining(data: Data, id: string, year: string, kind: LeaveType)
         (r) =>
           r.person === id &&
           r.kind === kind &&
-          r.from.startsWith(year) &&
+          r.from <= year + '-12-31' && r.to >= year + '-01-01' &&
           (r.status === 'Pending' || r.status === 'Approved'),
       )
-      .reduce((n, r) => n + businessDays(r.from, r.to), 0)
+      .reduce((n, r) => n + businessDays(
+        r.from < year + '-01-01' ? year + '-01-01' : r.from,
+        r.to > year + '-12-31' ? year + '-12-31' : r.to,
+      ), 0)
   )
 }
 export function validateRequest(req: Request, data: Data, today: string) {
@@ -266,7 +269,7 @@ export function validateRequest(req: Request, data: Data, today: string) {
       return 'There is already a request for this date.'
   } else {
     if (from < today) return 'Leave cannot begin in the past.'
-    if (from.slice(0, 4) !== to.slice(0, 4)) return 'Submit a separate request for each calendar year.'
+    if ((Date.parse(to) - Date.parse(from)) / 86400000 > 366) return 'Choose a date range of up to one year.'
     const days = businessDays(from, to)
     if (!days) return 'Choose at least one working day. Weekends and company holidays are excluded.'
     if (existing.some((r) => r.kind !== 'Correction'))
@@ -277,7 +280,11 @@ export function validateRequest(req: Request, data: Data, today: string) {
       )
     )
       return 'Attendance already exists in this period.'
-    if (days > remaining(data, person, from.slice(0, 4), kind))
+    const years = Array.from({ length: Number(to.slice(0, 4)) - Number(from.slice(0, 4)) + 1 }, (_, i) => String(Number(from.slice(0, 4)) + i))
+    if (years.some((year) => businessDays(
+      from < year + '-01-01' ? year + '-01-01' : from,
+      to > year + '-12-31' ? year + '-12-31' : to,
+    ) > remaining(data, person, year, kind)))
       return 'There are not enough days left for this leave type.'
   }
   return ''

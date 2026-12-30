@@ -1,0 +1,17 @@
+import { test, expect } from '@playwright/test'
+test('signed-out landing, login and sign-out routes', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/#/')
+  await expect(page.getByRole('heading',{name:'Your whole workday, in one place'})).toBeVisible()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
+  await page.getByRole('link',{name:'Open your workspace'}).click()
+  await expect(page).toHaveURL(/#\/login$/)
+  await page.getByRole('button',{name:'Employee',exact:true}).click()
+  await page.getByRole('button',{name:'Sign in',exact:true}).click()
+  await expect(page.getByRole('heading',{level:1})).toContainText('Welcome back,')
+  await page.getByRole('button',{name:/account menu/i}).click()
+  await page.getByRole('button',{name:'Sign out',exact:true}).click()
+  await expect(page).toHaveURL(/#\/login$/)
+  await page.goto('/#/payroll')
+  await expect(page.getByRole('heading',{name:'Welcome back'})).toBeVisible()
+})
