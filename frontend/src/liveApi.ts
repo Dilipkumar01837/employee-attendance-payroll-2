@@ -27,6 +27,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   if (response.status === 204) return undefined as T
   if (response.headers.get('content-type')?.includes('application/pdf'))
     return (await response.blob()) as T
+  if (response.headers.get('content-type')?.includes('text/plain')) return (await response.text()) as T
   return response.json()
 }
 export async function signIn(email: string, password: string) {

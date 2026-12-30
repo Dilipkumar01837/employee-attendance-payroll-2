@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PayrollCreate } from './PayrollCreate'
 import { liveMode, downloadIssuedPayslip } from './liveApi'
 import { Download, FileText } from 'lucide-react'
 import {
@@ -10,7 +11,7 @@ import {
   statementReady,
   statementDeductions,
 } from './domain'
-import { departments } from './fixtures'
+import { useDepartments } from './useDepartments'
 import type { Person, Slip } from './domain'
 import { ErrorLine, Grid, Heading, Identity, Modal, SearchBox, Status, Tabs, useApp } from './ui'
 
@@ -181,12 +182,15 @@ function Statement({ slip: s, close }: { slip: Slip; close: () => void }) {
   )
 }
 export function Payroll() {
+  const departments = useDepartments()
   const { user, data, find } = useApp()
   const [team, setTeam] = useState(canManage(user))
   const [month, setMonth] = useState('')
   const [status, setStatus] = useState('')
   const [query, setQuery] = useState('')
   const [department, setDepartment] = useState('')
+  const [notice, setNotice] = useState('')
+  const [creating, setCreating] = useState(false)
   const [slip, select] = useState<Slip | null>(null)
   const rows = visibleSlips(data, user).filter(
     (s) => team || (s.person === user.id && s.status === 'Approved'),
@@ -210,7 +214,22 @@ export function Payroll() {
             ? 'Review sample monthly statements before approval.'
             : 'View and download your approved payslips.'
         }
-      />
+      >
+        {liveMode && canManage(user) && (
+          <button className="primary" onClick={() => setCreating(true)}>
+            Generate payroll
+          </button>
+        )}
+      </Heading>
+      {notice && <p role="status">{notice}</p>}
+      {creating && (
+        <PayrollCreate
+          close={(created) => {
+            setCreating(false)
+            if (created) setNotice('Payroll generated as a draft.')
+          }}
+        />
+      )}
       {canManage(user) && (
         <Tabs
           value={team ? 'Team payroll' : 'My payslips'}

@@ -1,8 +1,27 @@
 import { useEffect, useState } from 'react'
 import { api } from './liveApi'
 import type { InsightModule, AnalyticsSummary } from './insightsContract'
-import { ErrorLine } from './ui'
+import { ErrorLine, useApp } from './ui'
 export function ConnectedInsights({ module }: { module: InsightModule }) {
+  const { data } = useApp()
+  const [reportKind, setReportKind] = useState('attendance')
+  const [dept, setDept] = useState('All departments')
+  const [month, setMonth] = useState('')
+  const [saved, setSaved] = useState<{ id: string; created_at: string; kind: string }[]>([])
+  useEffect(() => {
+    if (module === 'reports')
+      api<typeof saved>('/reports')
+        .then(setSaved)
+        .catch((e) => setError(e.message))
+  }, [module])
+  function download(text: string) {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'workforce-draft.txt'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   const [question, setQuestion] = useState('')
   const [kind, setKind] = useState('Announcement')
   const [result, setResult] = useState('')
@@ -84,12 +103,15 @@ export function ConnectedInsights({ module }: { module: InsightModule }) {
               module === 'assistant'
                 ? await api<{ response: string }>('/ai/chat', 'POST', { question })
                 : module === 'reports'
-                  ? await api<{ report: string }>('/ai/report', 'POST')
+                  ? reportKind === 'payroll'
+                    ? await api<{ report: string }>('/ai/payroll-summary', 'POST', { dept, month })
+                    : await api<{ report: string }>('/ai/report', 'POST')
                   : await api<{ draft: string }>('/ai/draft', 'POST', {
                       content_type: kind,
                       instructions: question,
                     })
             setResult(Object.values(r)[0])
+            if (module === 'reports') setSaved(await api<typeof saved>('/reports'))
           } catch (e) {
             setError((e as Error).message)
           } finally {
@@ -97,6 +119,47 @@ export function ConnectedInsights({ module }: { module: InsightModule }) {
           }
         }}
       >
+        {module === 'reports' && (
+          <>
+            <label>
+              Report type
+              <select
+                aria-label="Report type"
+                value={reportKind}
+                onChange={(e) => setReportKind(e.target.value)}
+              >
+                <option value="attendance">Attendance summary</option>
+                <option value="payroll">Payroll explanation</option>
+              </select>
+            </label>
+            {reportKind === 'payroll' && (
+              <div className="pair">
+                <label>
+                  Department
+                  <select
+                    aria-label="Department"
+                    value={dept}
+                    onChange={(e) => setDept(e.target.value)}
+                  >
+                    <option>All departments</option>
+                    {[...new Set(data.people.map((p) => p.dept))].map((d) => (
+                      <option key={d}>{d}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Payroll month
+                  <input
+                    required
+                    type="month"
+                    value={month}
+                    onChange={(e) => setMonth(e.target.value)}
+                  />
+                </label>
+              </div>
+            )}
+          </>
+        )}
         {module === 'drafts' && (
           <label>
             Content type
@@ -119,7 +182,40 @@ export function ConnectedInsights({ module }: { module: InsightModule }) {
         </button>
       </form>
       <ErrorLine text={error} />
-      {result && <div style={{ whiteSpace: 'pre-wrap' }}>{result}</div>}
+      {result && (
+        <>
+          <div style={{ whiteSpace: 'pre-wrap' }}>{result}</div>
+          <button className="secondary" onClick={() => download(result)}>
+            Download draft
+          </button>
+        </>
+      )}
+      {module === 'reports' && (
+        <>
+          <h2>Saved reports</h2>
+          {saved.length === 0 ? (
+            <p>No saved reports yet.</p>
+          ) : (
+            saved.map((r) => (
+              <p key={r.id}>
+                {new Date(r.created_at).toLocaleString()} ? {r.kind}{' '}
+                <button
+                  className="link"
+                  onClick={async () => {
+                    try {
+                      download(await api<string>('/reports/' + encodeURIComponent(r.id) + '/download'))
+                    } catch (e) {
+                      setError((e as Error).message)
+                    }
+                  }}
+                >
+                  Download report
+                </button>
+              </p>
+            ))
+          )}
+        </>
+      )}
     </section>
   )
 }

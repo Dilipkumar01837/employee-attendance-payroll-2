@@ -43,6 +43,8 @@ import { People, Profile } from './People'
 import { Attendance } from './Attendance'
 import { Leave } from './Leave'
 import { Payroll } from './Payroll'
+import { ML } from './ML'
+import { Departments, AuditHistory } from './Admin'
 import { InsightSlot } from './Insights'
 import { IntegratedAnalytics } from './IntegratedAnalytics'
 import { canOpenInsight, insightRoutes } from './insightsContract'
@@ -187,6 +189,9 @@ const navigation = [
   { path: '/holidays', label: 'Holidays', icon: CalendarDays },
   { path: insightRoutes.assistant.path, label: 'AI assistant', icon: MessageSquare },
   { path: insightRoutes.analytics.path, label: 'HR insights', icon: ChartNoAxesCombined },
+  { path: '/ml', label: 'ML predictions', icon: ChartNoAxesCombined },
+  { path: '/departments', label: 'Departments', icon: Users },
+  { path: '/audit', label: 'Audit history', icon: Clock3 },
   { path: '/profile', label: 'My profile', icon: UserCircle },
 ]
 function Workspace({
@@ -208,6 +213,8 @@ function Workspace({
   const top = useRef<HTMLElement>(null)
   const toggle = (what: string) => setDrop(drop === what ? '' : what)
   const routes = navigation.filter((n) => {
+    if (n.path === '/ml') return liveMode && canManage(user)
+    if (n.path === '/departments' || n.path === '/audit') return liveMode && user.role === 'Admin'
     if (n.path === '/people') return canManage(user)
     if (n.path === insightRoutes.analytics.path) return canOpenInsight(user.role, 'analytics')
     if (n.path === insightRoutes.assistant.path) return canOpenInsight(user.role, 'assistant')
@@ -403,6 +410,13 @@ function Workspace({
                   }
                 />
               ))}
+              {liveMode && canManage(user) && <Route path="/ml" element={<ML />} />}
+              {liveMode && user.role === 'Admin' && (
+                <>
+                  <Route path="/departments" element={<Departments />} />
+                  <Route path="/audit" element={<AuditHistory />} />
+                </>
+              )}
               <Route path="/profile" element={<Profile />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
@@ -588,6 +602,12 @@ function ConnectedApp() {
         user,
         data,
         today,
+        refresh: async () => {
+          const version = generation.current
+          const fresh = await api<Data>('/workspace')
+          if (version === generation.current)
+            setSession({ user: fresh.people.find((p) => p.id === user.id) ?? user, data: fresh })
+        },
         find: (id) => data.people.find((p) => p.id === id)!,
         update: (next, msg) => {
           if (pending.current) {
