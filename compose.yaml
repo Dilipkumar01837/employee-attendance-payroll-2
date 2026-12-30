@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: workforce_app_dev
+      POSTGRES_USER: workforce_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a generated database owner password}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U workforce_owner -d workforce_app_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  migrate:
+    build:
+      context: .
+      dockerfile: deploy/backend.Dockerfile
+    command: ["python", "-m", "backend.provision"]
+    environment:
+      DATABASE_MIGRATION_URL: "host=db dbname=workforce_app_dev user=workforce_owner password=${POSTGRES_PASSWORD}"
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Set a generated runtime password}
+    depends_on:
+      db: {condition: service_healthy}
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/backend.Dockerfile
+    environment:
+      DATABASE_URL: "host=db dbname=workforce_app_dev user=workforce_runtime password=${POSTGRES_APP_PASSWORD}"
+      WORKFORCE_JWT_SECRET: ${WORKFORCE_JWT_SECRET:?Set a generated JWT secret}
+      WORKFORCE_SEED_PASSWORD: ${WORKFORCE_SEED_PASSWORD:-}
+      WORKFORCE_CORS_ORIGINS: ${WORKFORCE_CORS_ORIGINS:-http://localhost:8080}
+      WORKFORCE_AI_ENABLED: ${WORKFORCE_AI_ENABLED:-0}
+      WORKFORCE_AI_PROVIDER: groq
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: openai/gpt-oss-20b
+    volumes:
+      - ./ml/models:/app/ml/models:ro
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      db: {condition: service_healthy}
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/frontend.Dockerfile
+    ports: ["127.0.0.1:8080:80"]
+    depends_on:
+      backend: {condition: service_healthy}
+volumes:
+  postgres_data:

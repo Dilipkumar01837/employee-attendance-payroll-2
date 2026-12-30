@@ -43,11 +43,15 @@ import { People, Profile } from './People'
 import { Attendance } from './Attendance'
 import { Leave } from './Leave'
 import { Payroll } from './Payroll'
+import { ML } from './ML'
+import { Departments, AuditHistory } from './Admin'
 import { InsightSlot } from './Insights'
 import { IntegratedAnalytics } from './IntegratedAnalytics'
 import { canOpenInsight, insightRoutes } from './insightsContract'
 import type { InsightModule } from './insightsContract'
 import './style.css'
+import { liveMode, api, applyIntent, signIn, signOut, clearSession } from './liveApi'
+import { ConnectedInsights } from './ConnectedInsights'
 
 const key = 'workforce.ui.demo.v4'
 function restore(): { data: Data; id: string } {
@@ -185,6 +189,9 @@ const navigation = [
   { path: '/holidays', label: 'Holidays', icon: CalendarDays },
   { path: insightRoutes.assistant.path, label: 'AI assistant', icon: MessageSquare },
   { path: insightRoutes.analytics.path, label: 'HR insights', icon: ChartNoAxesCombined },
+  { path: '/ml', label: 'ML predictions', icon: ChartNoAxesCombined },
+  { path: '/departments', label: 'Departments', icon: Users },
+  { path: '/audit', label: 'Audit history', icon: Clock3 },
   { path: '/profile', label: 'My profile', icon: UserCircle },
 ]
 function Workspace({
@@ -206,6 +213,8 @@ function Workspace({
   const top = useRef<HTMLElement>(null)
   const toggle = (what: string) => setDrop(drop === what ? '' : what)
   const routes = navigation.filter((n) => {
+    if (n.path === '/ml') return liveMode && canManage(user)
+    if (n.path === '/departments' || n.path === '/audit') return liveMode && user.role === 'Admin'
     if (n.path === '/people') return canManage(user)
     if (n.path === insightRoutes.analytics.path) return canOpenInsight(user.role, 'analytics')
     if (n.path === insightRoutes.assistant.path) return canOpenInsight(user.role, 'assistant')
@@ -266,11 +275,11 @@ function Workspace({
       <div className="sideFoot">
         <button onClick={exit}>
           <ArrowRightLeft />
-          Switch account
+          {liveMode ? 'Sign out' : 'Switch account'}
         </button>
         <div>
           <FlaskConical />
-          Demo workspace
+          {liveMode ? 'Connected academic workspace' : 'Demo workspace'}
         </div>
       </div>
     </>
@@ -392,16 +401,30 @@ function Workspace({
                   path={route.path}
                   element={
                     <InsightSlot module={module as InsightModule}>
-                      {module === 'analytics' ? <IntegratedAnalytics /> : undefined}
+                      {liveMode ? (
+                        <ConnectedInsights key={module} module={module as InsightModule} />
+                      ) : module === 'analytics' ? (
+                        <IntegratedAnalytics />
+                      ) : undefined}
                     </InsightSlot>
                   }
                 />
               ))}
+              {liveMode && canManage(user) && <Route path="/ml" element={<ML />} />}
+              {liveMode && user.role === 'Admin' && (
+                <>
+                  <Route path="/departments" element={<Departments />} />
+                  <Route path="/audit" element={<AuditHistory />} />
+                </>
+              )}
               <Route path="/profile" element={<Profile />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           )}
-          <small className="footnote">WorkForce AI · Bengaluru · {today.slice(0, 4)} · Demo data</small>
+          <small className="footnote">
+            WorkForce AI · Bengaluru · {today.slice(0, 4)} ·{' '}
+            {liveMode ? 'Connected fictional data' : 'Demo data'}
+          </small>
         </main>
       </div>
     </div>
@@ -427,7 +450,7 @@ function Drawer({ children, close }: { children: React.ReactNode; close: () => v
     </dialog>
   )
 }
-function App() {
+function DemoApp() {
   const [{ data, id }, save] = useState(restore)
   const [today, setToday] = useState(() => ist().date)
   const [toast, setToast] = useState('')
@@ -477,8 +500,184 @@ function App() {
     </Context.Provider>
   )
 }
+function ConnectedLogin({ enter }: { enter: (user: Person, data: Data) => void }) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  return (
+    <main className="login">
+      <Landscape />
+      <Brand />
+      <section className="loginCard card">
+        <h1>Welcome back</h1>
+        <p>Sign in to the connected academic workspace.</p>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault()
+            setBusy(true)
+            setError('')
+            try {
+              const r = await signIn(email, password)
+              enter(r.user, r.data)
+            } catch (e) {
+              setError((e as Error).message)
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          <label>
+            Work email
+            <input
+              type="email"
+              required
+              autoComplete="username"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          <label>
+            Password
+            <input
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+          <ErrorLine text={error} />
+          <button className="primary" disabled={busy}>
+            {busy ? 'Signing in…' : 'Sign in'} <ArrowRight />
+          </button>
+        </form>
+        <small>Server-authenticated · Fictional employee records only</small>
+      </section>
+    </main>
+  )
+}
+function ConnectedApp() {
+  const [session, setSession] = useState<{ user: Person; data: Data } | null>(null)
+  const [today, setToday] = useState(() => ist().date)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const pending = useRef(false)
+  const generation = useRef(0)
+  const go = useNavigate()
+  const clear = () => {
+    generation.current++
+    clearSession()
+    setSession(null)
+    setMessage('')
+    setError('')
+  }
+  useEffect(() => {
+    const listener = () => clear()
+    window.addEventListener('workforce-session-ended', listener)
+    const timer = setInterval(() => setToday(ist().date), 1000)
+    return () => {
+      window.removeEventListener('workforce-session-ended', listener)
+      clearInterval(timer)
+    }
+  }, [])
+  useEffect(() => {
+    const timer = setTimeout(() => setMessage(''), 3500)
+    return () => clearTimeout(timer)
+  }, [message])
+  if (!session)
+    return (
+      <ConnectedLogin
+        enter={(user, data) => {
+          generation.current++
+          setSession({ user, data })
+          go('/', { replace: true })
+        }}
+      />
+    )
+  const { user, data } = session
+  return (
+    <Context.Provider
+      value={{
+        user,
+        data,
+        today,
+        refresh: async () => {
+          const version = generation.current
+          const fresh = await api<Data>('/workspace')
+          if (version === generation.current)
+            setSession({ user: fresh.people.find((p) => p.id === user.id) ?? user, data: fresh })
+        },
+        find: (id) => data.people.find((p) => p.id === id)!,
+        update: (next, msg) => {
+          if (pending.current) {
+            setError('Another request is in progress. Please wait.')
+            return
+          }
+          pending.current = true
+          setError('')
+          const version = generation.current
+          void (async () => {
+            try {
+              await applyIntent(data, next)
+              const fresh = await api<Data>('/workspace')
+              if (version === generation.current) {
+                setSession({ user: fresh.people.find((p) => p.id === user.id) ?? user, data: fresh })
+                setMessage(msg)
+              }
+            } catch (e) {
+              if (version === generation.current) {
+                setError((e as Error).message)
+                try {
+                  const fresh = await api<Data>('/workspace')
+                  if (version === generation.current)
+                    setSession({
+                      user: fresh.people.find((p) => p.id === user.id) ?? user,
+                      data: fresh,
+                    })
+                } catch {
+                  /* Preserve original error */
+                }
+              }
+            } finally {
+              pending.current = false
+            }
+          })()
+        },
+      }}
+    >
+      <Workspace
+        user={user}
+        data={data}
+        today={today}
+        exit={() => {
+          if (pending.current) {
+            setError('Please wait for the current request.')
+            return
+          }
+          void signOut()
+            .catch(() => {})
+            .finally(clear)
+        }}
+      />
+      {message && (
+        <div className="toast" role="status">
+          <CheckCircle2 />
+          {message}
+        </div>
+      )}
+      {error && (
+        <div className="toast" role="alert">
+          {error}
+          <button className="icon" onClick={() => setError('')} aria-label="Dismiss error">
+            <X />
+          </button>
+        </div>
+      )}
+    </Context.Provider>
+  )
+}
+
 createRoot(document.getElementById('root')!).render(
-  <HashRouter>
-    <App />
-  </HashRouter>,
+  <HashRouter>{liveMode ? <ConnectedApp /> : <DemoApp />}</HashRouter>,
 )

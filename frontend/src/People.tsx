@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Pencil, UserPlus, Archive, ArchiveRestore } from 'lucide-react'
 import { canManage, dateLabel, demoUsers, validatePerson, nextDemoEmployeeId } from './domain'
 import type { Person } from './domain'
-import { departments } from './fixtures'
+import { useDepartments } from './useDepartments'
+import { api, liveMode } from './liveApi'
 import {
   Avatar,
   Empty,
@@ -19,8 +20,9 @@ import {
 } from './ui'
 
 function Editor({ person, close }: { person?: Person; close: () => void }) {
-  const { data, today, update } = useApp()
   const [error, setError] = useState('')
+  const departments = useDepartments(setError)
+  const { data, today, update } = useApp()
   const [p, set] = useState<Person>(
     person ?? {
       name: '',
@@ -28,11 +30,14 @@ function Editor({ person, close }: { person?: Person; close: () => void }) {
       id: nextDemoEmployeeId(data.people),
       role: 'Employee',
       title: '',
-      dept: departments[0],
+      dept: departments[0] ?? '',
       joined: today,
       active: true,
     },
   )
+  useEffect(() => {
+    if (!p.dept && departments.length) set((current) => ({ ...current, dept: departments[0] }))
+  }, [departments, p.dept])
   const demoAccount = demoUsers.some((u) => u.id === p.id)
   return (
     <Modal title={person ? 'Edit employee' : 'Add employee'} close={close}>
@@ -82,7 +87,13 @@ function Editor({ person, close }: { person?: Person; close: () => void }) {
         <div className="pair">
           <label>
             Department
-            <select value={p.dept} onChange={(e) => set({ ...p, dept: e.target.value })}>
+            <select
+              required
+              aria-label="Department"
+              value={p.dept}
+              onChange={(e) => set({ ...p, dept: e.target.value })}
+            >
+              {!departments.length && <option value="">Loading departments?</option>}
               {departments.map((d) => (
                 <option key={d}>{d}</option>
               ))}
@@ -114,12 +125,17 @@ function Editor({ person, close }: { person?: Person; close: () => void }) {
             : 'Use fictional employee details. This creates a directory entry only.'}
         </small>
         <ErrorLine text={error} />
-        <FormActions submit={person ? 'Save changes' : 'Add employee'} close={close} />
+        <FormActions
+          submit={person ? 'Save changes' : 'Add employee'}
+          close={close}
+          disabled={!p.dept || !departments.length}
+        />
       </form>
     </Modal>
   )
 }
 export function People() {
+  const departments = useDepartments()
   const { data } = useApp()
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
@@ -193,6 +209,10 @@ export function Profile() {
   const { user, data, update } = useApp()
   const [editing, edit] = useState(false)
   const [confirm, ask] = useState(false)
+  const [password, setPassword] = useState('')
+  const [accountMessage, setAccountMessage] = useState('')
+  const [accountError, setAccountError] = useState('')
+  const [accountBusy, setAccountBusy] = useState(false)
   const p = id ? data.people.find((p) => p.id === id) : user
   if (!p)
     return (
@@ -204,7 +224,8 @@ export function Profile() {
       </Empty>
     )
   const canEdit =
-    canManage(user) && (user.role === 'Admin' || p.role === 'Employee' || p.id === user.id)
+    canManage(user) &&
+    (user.role === 'Admin' || p.role === 'Employee' || (!liveMode && p.id === user.id))
   const archive = p.active ? 'Archive' : 'Restore'
   return (
     <>
@@ -246,13 +267,55 @@ export function Profile() {
             </div>
           ))}
         </dl>
-        {canEdit && !demoUsers.some((u) => u.id === p.id) && (
+        {canEdit && (!liveMode || p.role === 'Employee') && !demoUsers.some((u) => u.id === p.id) && (
           <button className="secondary" onClick={() => ask(true)}>
             {p.active ? <Archive /> : <ArchiveRestore />}
             {archive} employee
           </button>
         )}
       </section>
+      {liveMode && user.role === 'Admin' && p.active && (
+        <section className="card featureCard">
+          <h2>Employee login</h2>
+          <p>
+            Create a sign-in account for a directory-only employee. Existing accounts are preserved.
+          </p>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault()
+              setAccountBusy(true)
+              setAccountError('')
+              try {
+                await api('/employees/' + encodeURIComponent(p.id) + '/account', 'POST', { password })
+                setPassword('')
+                setAccountMessage('Employee login created')
+              } catch (e) {
+                setAccountError((e as Error).message)
+              } finally {
+                setAccountBusy(false)
+              }
+            }}
+          >
+            <label>
+              Initial fictional password
+              <input
+                required
+                type="password"
+                minLength={12}
+                maxLength={128}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+            <button className="primary" disabled={accountBusy}>
+              Create login account
+            </button>
+          </form>
+          <ErrorLine text={accountError} />
+          <p role="status">{accountMessage}</p>
+        </section>
+      )}
       {editing && <Editor person={p} close={() => edit(false)} />}
       {confirm && (
         <Modal title={archive + ' employee?'} close={() => ask(false)}>

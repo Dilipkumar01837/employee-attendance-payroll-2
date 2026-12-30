@@ -1616,3 +1616,76 @@ dialog p + form {
     grid-template-columns: 1fr;
   }
 }
+
+/* Connected management screens reuse the existing card, field and table styles. */
+.featureCard {
+  padding: 24px;
+  margin-bottom: 20px;
+  min-width: 0;
+}
+.featureCard h2 {
+  margin: 18px 0 12px;
+}
+.featureCard p {
+  margin: 12px 0;
+}
+.featureCard button {
+  margin: 8px 0;
+}
+.wrap {
+  flex-wrap: wrap;
+}
+.chart {
+  margin: 20px 0;
+}
+.chartRow {
+  display: grid;
+  grid-template-columns: 80px minmax(30px, 1fr) 160px;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.barTrack {
+  background: #e7f1ed;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.barTrack div {
+  height: 18px;
+  background: #16816a;
+  min-width: 2px;
+}
+.prediction .barTrack div {
+  background: #b57b18;
+}
+.clusterList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.clusterList .card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-left: 4px solid #16816a;
+}
+.modelDetails {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  max-height: 360px;
+  overflow: auto;
+}
+@media (max-width: 600px) {
+  .featureCard {
+    padding: 16px;
+  }
+  .chartRow {
+    grid-template-columns: 65px minmax(20px, 1fr) 100px;
+    gap: 6px;
+    font-size: 11px;
+  }
+}

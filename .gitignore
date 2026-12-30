@@ -6,3 +6,12 @@ __pycache__/
 node_modules/
 dist/
 *.joblib
+
+backend/*.sqlite*
+.local/
+frontend/test-results/
+frontend/playwright-report/
+
+.env.*
+!.env.example
+.pytest_cache/

@@ -1,0 +1,17 @@
+.git
+.venv
+.local
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/__pycache__
+**/*.sqlite*
+**/*.joblib
+**/models
+**/reports
+**/data/raw
+**/data/processed
+**/data/sample
+**/test-results
+**/playwright-report

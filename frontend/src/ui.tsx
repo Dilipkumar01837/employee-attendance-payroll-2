@@ -7,6 +7,7 @@ type Workspace = {
   data: Data
   user: Person
   today: string
+  refresh?: () => Promise<void>
   update: (next: Data, message: string) => void
   find: (id: string) => Person
 }
@@ -254,13 +255,23 @@ export function Grid<T>({
     </>
   )
 }
-export function FormActions({ close, submit }: { close: () => void; submit: string }) {
+export function FormActions({
+  close,
+  submit,
+  disabled = false,
+}: {
+  close: () => void
+  submit: string
+  disabled?: boolean
+}) {
   return (
     <footer className="row">
       <button type="button" className="secondary" onClick={close}>
         Cancel
       </button>
-      <button className="primary">{submit}</button>
+      <button className="primary" disabled={disabled}>
+        {submit}
+      </button>
     </footer>
   )
 }
