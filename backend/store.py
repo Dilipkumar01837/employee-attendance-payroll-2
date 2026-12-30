@@ -1,18 +1,19 @@
 """Small academic data store. SQLite for local tests; Mongo replica set for shared demo."""
 import json
 import sqlite3
-from contextlib import contextmanager
+from contextlib import contextmanager, closing
 from pathlib import Path
 
 COLLECTIONS = {"people": "employees", "shifts": "attendance", "requests": "leaves",
-               "slips": "payroll", "users": "users", "audit": "audit", "sessions": "sessions"}
+               "slips": "payroll", "users": "users", "audit": "audit", "sessions": "sessions", "departments":"departments", "reports":"reports"}
 
 class SQLiteStore:
     def __init__(self, path):
         self.path = path
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db:
             db.execute("CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL)")
+            db.commit()
     @contextmanager
     def transaction(self, write=False):
         db = sqlite3.connect(self.path, timeout=15)
@@ -20,6 +21,7 @@ class SQLiteStore:
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             row = db.execute("SELECT body FROM state WHERE id=1").fetchone()
             state = json.loads(row[0]) if row else {k: [] for k in COLLECTIONS}
+            for k in COLLECTIONS: state.setdefault(k, [])
             yield state
             if write:
                 db.execute("INSERT INTO state VALUES(1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body",

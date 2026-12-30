@@ -12,7 +12,7 @@ class Employee(Strict):
     name: str = Field(min_length=2,max_length=60)
     email: str = Field(min_length=3,max_length=160,pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
     title: str = Field(min_length=2,max_length=80)
-    dept: Literal["Engineering","People","Design","Operations","Marketing","Finance"]
+    dept: str = Field(min_length=2,max_length=60)
     joined: date
 class EmployeePatch(Employee):
     active: bool
@@ -41,7 +41,22 @@ class Draft(Strict):
     content_type: str = Field(min_length=1,max_length=100)
     instructions: str = Field(min_length=1,max_length=2000)
 class Forecast(Strict):
-    dept: Literal["Engineering","People","Design","Operations","Marketing","Finance"]
+    dept: str = Field(min_length=2,max_length=60)
     month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
 class Record(Strict):
     record_id: str = Field(min_length=1,max_length=128)
+
+class Salary(Strict):
+    basic: Decimal = Field(ge=0,le=100000000,decimal_places=2)
+    housing: Decimal = Field(ge=0,le=100000000,decimal_places=2)
+    allowance: Decimal = Field(ge=0,le=100000000,decimal_places=2)
+    pension: Decimal = Field(ge=0,le=100000000,decimal_places=2)
+    tax: Decimal = Field(ge=0,le=100000000,decimal_places=2)
+class Department(Strict):
+    name: str = Field(min_length=2,max_length=60,pattern=r"^[A-Za-z][A-Za-z &-]+$")
+    description: str = Field(default="",max_length=300)
+class DepartmentPatch(Strict):
+    description: str = Field(max_length=300)
+    active: bool
+class Account(Strict):
+    password: str = Field(min_length=12,max_length=128)

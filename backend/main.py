@@ -8,13 +8,14 @@ from zoneinfo import ZoneInfo
 from io import BytesIO
 from contextlib import contextmanager
 from typing import Literal
-from fastapi import FastAPI, HTTPException, Depends, Response, Query
+from fastapi import FastAPI, HTTPException, Depends, Response, Query, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.middleware.cors import CORSMiddleware
 from jwt import InvalidTokenError
 from . import schemas as S
 from .security import claims, token, verify_password, hash_password
-from .store import SQLiteStore, MongoStore
+from .postgres_store import PostgresStore
+from .migrate import departments
 from .seed import seed
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,15 +71,22 @@ def create_app(store=None, secret=None, demo_password=None):
     secret = secret or os.environ.get("WORKFORCE_JWT_SECRET")
     if not secret or len(secret)<32: raise RuntimeError("Set WORKFORCE_JWT_SECRET (at least 32 characters)")
     if store is None:
-        uri=os.environ.get("MONGODB_URI")
-        store=MongoStore(uri,os.environ.get("MONGODB_DATABASE","workforce_integration_dev")) if uri else SQLiteStore(os.environ.get("WORKFORCE_DB","backend/local.sqlite3"))
+        store=PostgresStore(os.environ.get("DATABASE_URL"))
     demo_password=demo_password or os.environ.get("WORKFORCE_SEED_PASSWORD")
-    if demo_password:
-        with store.transaction(True) as d:
-            if not d["people"]: seed(d,demo_password)
+    with store.transaction(True) as d:
+        departments(d)
+        if demo_password and not d["people"]: seed(d,demo_password)
     app=FastAPI(title="WorkForce AI shared backend",version="0.1.0")
-    app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],
+    from fastapi.responses import JSONResponse
+    import psycopg
+    @app.exception_handler(psycopg.Error)
+    async def database_error(request,exc):
+        status=409 if isinstance(exc,psycopg.IntegrityError) else 503
+        return JSONResponse(status_code=status,content={"detail":"Conflicting record" if status==409 else "Database temporarily unavailable"})
+    app.add_middleware(CORSMiddleware,allow_origins=os.environ.get("WORKFORCE_CORS_ORIGINS","http://localhost:5173,http://127.0.0.1:5173").split(","),
                        allow_methods=["GET","POST","PATCH"],allow_headers=["Authorization","Content-Type"])
+    from .rate_limit import RateLimiter
+    limiter=RateLimiter(store)
     bearer=HTTPBearer(auto_error=False)
     dummy=hash_password(secrets.token_hex(16))
     def auth(c: HTTPAuthorizationCredentials | None=Depends(bearer)):
@@ -95,15 +103,17 @@ def create_app(store=None, secret=None, demo_password=None):
             yield d,p
     @app.get("/api/health")
     def health():
-        with store.transaction() as d: return {"status":"ok","mode":"academic-demo","seeded":bool(d["people"])}
+        with store.transaction() as d: return {"status":"ok","mode":"academic-demo","database":"postgresql" if isinstance(store,PostgresStore) else "isolated-test","seeded":bool(d["people"])}
     @app.post("/api/auth/login")
-    def login(body:S.Login):
+    def login(body:S.Login,request:Request):
+        limiter.check("login:"+(request.client.host if request.client else "unknown"),60,300)
         with store.transaction(True) as d:
             u=next((x for x in d["users"] if x["email"].lower()==body.email.lower() and x["active"]),None)
             valid=verify_password(body.password,u["password_hash"] if u else dummy)
             if not valid or not u: fail(401,"Invalid credentials")
             p=find(d["people"],u["employee_id"])
             if not p["active"]: fail(401,"Invalid credentials")
+            audit(d,p,"login","session",u["id"])
             sid=uid("S-"); now=int(time.time())
             d["sessions"]=[s for s in d["sessions"] if s["expires"]>now]
             d["sessions"].append({"id":sid,"user":u["id"],"expires":now+3600})
@@ -132,6 +142,7 @@ def create_app(store=None, secret=None, demo_password=None):
     def create_employee(body:S.Employee,c=Depends(auth)):
         with access(c,True) as (d,p):
             require_team(p); row=body.model_dump(mode="json"); row["email"]=row["email"].lower()
+            if not any(x["name"]==row["dept"] and x["active"] for x in d["departments"]): fail(422,"Choose an active department")
             if row["joined"]>today(): fail(422,"Joining date is in the future")
             if any(x["email"].lower()==row["email"] for x in d["people"]): fail(409,"Email already exists")
             row.update(id=uid("WF-"),role="Employee",active=True); d["people"].append(row)
@@ -142,6 +153,7 @@ def create_app(store=None, secret=None, demo_password=None):
             require_team(p); row=find(d["people"],id); changes=body.model_dump(mode="json"); changes["email"]=changes["email"].lower()
             if row["role"]!="Employee" and p["role"]!="Admin": fail(403,"Admin required for privileged accounts")
             if not changes["active"] and (row["role"]!="Employee" or row["id"]==p["id"]): fail(403,"Cannot archive privileged or own account")
+            if not any(x["name"]==changes["dept"] and x["active"] for x in d["departments"]): fail(422,"Choose an active department")
             if changes["joined"]>today(): fail(422,"Joining date is in the future")
             if any(x["id"]!=id and x["email"].lower()==changes["email"] for x in d["people"]): fail(409,"Email already exists")
             if any(u["employee_id"]==id for u in d["users"]) and changes["email"]!=row["email"]: fail(409,"Login email requires separate account migration")
@@ -292,7 +304,7 @@ def create_app(store=None, secret=None, demo_password=None):
             fail(503,"AI service not configured")
     @app.post("/api/ai/chat")
     async def chat(body:S.Question,c=Depends(auth)):
-        with access(c): pass
+        with access(c) as (_,p): limiter.check("ai:"+p["id"],6,60)
         ai_enabled()
         try:
             from services.chatbot_service import chat_with_employee
@@ -300,20 +312,26 @@ def create_app(store=None, secret=None, demo_password=None):
         except Exception: fail(503,"AI service unavailable")
     @app.post("/api/ai/report")
     async def report(c=Depends(auth)):
-        with access(c) as (d,p): require_team(p); data=analytics(d,today())
+        with access(c) as (d,p): require_team(p); limiter.check("ai:"+p["id"],6,60); data=analytics(d,today())
         ai_enabled()
         try:
             from services.report_service import generate_hr_report
-            return {"report":await generate_hr_report(data)}
+            result=await generate_hr_report(data)
+            with access(c,True) as (d,p):
+                row={"id":uid("REP-"),"created_by":p["id"],"created_at":datetime.now(timezone.utc).isoformat(),"kind":"attendance","body":result}
+                d["reports"].append(row);audit(d,p,"generate","report",row["id"])
+            return {"report":result}
         except Exception: fail(503,"AI service unavailable")
     @app.post("/api/ai/draft")
     async def draft(body:S.Draft,c=Depends(auth)):
-        with access(c) as (_,p): require_team(p)
+        with access(c) as (_,p): require_team(p); limiter.check("ai:"+p["id"],6,60)
         ai_enabled()
         try:
             from services.content_service import generate_hr_content
             return {"draft":await generate_hr_content(body.content_type,body.instructions)}
         except Exception: fail(503,"AI service unavailable")
+    from .extensions import register
+    register(app,store,access,auth,require_team,audit,amount_fields,limiter)
     return app
 
 def app(): return create_app()
