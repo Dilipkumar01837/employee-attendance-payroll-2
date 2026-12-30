@@ -1,3 +1,5 @@
+> Historical pre-PostgreSQL verification. See [current verification](../docs/VERIFICATION.md) for the completed migration and new UI checks.
+
 # Local connected QA - 2026-12-29
 
 Executed with AI assistance (OpenAI Codex), on integration/backend-completion. All records and inputs were fictional. No deployment or main/teammate branch changes.

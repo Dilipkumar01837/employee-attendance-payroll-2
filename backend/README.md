@@ -1,75 +1,27 @@
-# Shared backend and connected frontend
+# Authenticated PostgreSQL backend
 
-Integration follow-up for the missing feature/backend work. Created on an isolated branch from integration/team-review (34f8a8697e23e8f004ed8b8e918def65b19c021a), retaining teammate source attribution in integration/source-manifest.json. This is an academic release candidate using fictional records, not a production payroll system. Do not import real employee data.
+Run from the repository root using `python -m uvicorn backend.main:app --factory --host 127.0.0.1 --port 8000`. The root `.env` supplies DATABASE_URL, WORKFORCE_JWT_SECRET, optional initial fictional WORKFORCE_SEED_PASSWORD and server-only AI settings. Missing PostgreSQL configuration fails startup rather than falling back to another database.
 
-## Run locally (PowerShell, from repo root)
+See [setup and migration instructions](../docs/POSTGRESQL.md), [root setup](../README.md), [test evidence](../docs/VERIFICATION.md), and interactive `/docs` for all routes. `/api/health` checks the database and identifies PostgreSQL. Normal operation requires neither MongoDB nor SQLite. The legacy Mongo adapter and original data-engineering module remain for attribution; SQLite is injected only into isolated tests and read for explicit migration.
+
+## Authorization and state
+
+JWT sessions expire after one hour; logout or account archival invalidates access. Passwords use salted scrypt hashes. Employee workspace responses contain only that employee's data and approved payroll. HR/Admin endpoints require the appropriate role on the server. Only Admin can approve reviewed payroll, provision employee logins, manage departments or read audit history. Nobody may approve their own payroll or leave request. Employee email changes for an existing login require a separate migration rather than silently changing identity.
+
+Payroll preview and creation use the existing Decimal calculator; no statutory deduction rates are inferred. Database NUMERIC types and reconciliation checks protect stored totals. PDFs use the issued identity snapshot. Foreign keys and unique constraints protect normalized relationships. Transactional writer serialization prevents duplicate concurrent operations. API rate limits use shared PostgreSQL counters; provider details and database errors are sanitized. Production proxy/TLS/identity/backup gates are documented separately.
+
+## AI and ML
+
+Groq defaults to openai/gpt-oss-20b when WORKFORCE_AI_PROVIDER=groq. The key remains server-only. Disabled/unavailable AI returns an error rather than a fabricated response. AI reports use aggregate data; payroll explanations require at least three approved statements. Saved reports have authenticated downloads. Free-plan quotas are provider/account dependent; avoid repeated live tests.
+
+ML uses the existing trained local artifacts. Dashboard cluster assignments and evaluation metrics come from the saved synthetic training evaluation and are clearly distinguished from live payroll history. Unknown departments or missing history/artifacts return explicit errors. Batch attendance review evaluates 25 records per page and never changes attendance or payroll.
+
+## Tests
 
 ```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
-$env:WORKFORCE_JWT_SECRET = (& .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))")
-$env:WORKFORCE_SEED_PASSWORD = Read-Host "Choose a fictional demo password (12+ characters)"
-.\.venv\Scripts\python.exe -m uvicorn backend.main:app --factory --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m unittest backend.test_api backend.test_ai -v
+# TEST_DATABASE_URL must be an isolated test role able to create disposable databases.
+.\.venv\Scripts\python.exe -m unittest backend.test_postgres.PostgresIntegrationTest -v
 ```
 
-In a second terminal:
-
-```powershell
-cd frontend
-npm ci
-npm run dev:connected
-```
-
-Open http://localhost:5173. Sign in with employee@example.test, hr@example.test or admin@example.test and the password you chose. These are deliberately fictional training accounts. The seed runs only when the database is empty; changing WORKFORCE_SEED_PASSWORD does not reset existing credentials. The original `npm run dev` retains the offline demo independent of the API. Open http://127.0.0.1:8000/docs for interactive API documentation; login there, then authorize with the returned bearer token. Connected UI tokens stay only in memory and refreshing requires sign-in. JWTs expire in one hour and logout revokes the session. Passwords use salted scrypt hashes. Seed year is the previous calendar year, so HR can choose a historical date/month for analytics and payroll.
-
-## Modules
-- Employee directory, attendance check-in/out using server IST, leave/correction workflow, payroll generation using Rakshitha's Decimal calculator, draft/review/admin approval, authorized PDF download, holidays, and audit logging.
-- Authenticated workspace response contains only the logged-in employee's records (HR/Admin team scope); no password hashes or session secrets are exposed. The UI uses narrow commands for each mutation and reloads server state.
-- Payroll generation and ML inference are documented in OpenAPI; the connected payroll UI supports viewing/review/approval and server PDF. Models are advisory, not automated decisions.
-- Data seeded using Varshini's synthetic generator, ETL, and reconciliation; no ID suffix matching. For local demo, SQLite persists the small state with transactional updates. MongoDB is an opt-in adapter using the existing collection setup and indexes, requiring a replica set/Atlas and an isolated, empty database ending in `_dev`. Set MONGODB_URI and MONGODB_DATABASE before starting; never use operational or teammate databases. No live Mongo cluster tested here. This adapter reads the bounded demo dataset in a transaction; it is not suitable for unbounded production traffic.
-- GenAI and analytics use the team's service functions. Enable AI only after a key and provider permission are available; see the provider configuration below. No raw employee records are passed in the report context. User-entered prompts must be fictional/non-sensitive. AI outputs are drafts. Without a key, endpoints return 503 rather than fabricated content.
-- ML: from the root, run the teammate training commands (inside ml, using the same Python):
-  ```
-  python scripts/generate_data.py
-  python scripts/train_models.py
-  python scripts/run_predictions.py
-  ```
-  Model binaries are local, ignored by Git. Forecast endpoint accepts a department and last completed month; the server derives three months of approved payroll and attendance. Attendance validation takes a record_id; server resolves authoritative clocks and duplicate flag. Missing artifacts return 503. Use trusted locally generated artifacts only.
-- PostgreSQL reporting remains in the data-engineering module; latest database branch migration must be reviewed with its owner before selecting the final deployment architecture. This branch deliberately retains the previously reviewed module snapshots rather than overriding latest teammate branches.
-
-## Configure the generative AI provider
-
-Groq is the recommended low-cost option for this fictional-data demonstration. It is distinct from xAI Grok. In a root-level `.env` file (ignored by Git), or in the backend process environment, set:
-
-```dotenv
-WORKFORCE_AI_ENABLED=1
-WORKFORCE_AI_PROVIDER=groq
-GROQ_MODEL=openai/gpt-oss-20b
-GROQ_API_KEY=replace_with_your_rotated_key
-```
-
-Obtain or rotate your key in your [Groq Console](https://console.groq.com/keys). Never paste it into source code, commit it, or bundle it in Vite. Restart the backend after changing its environment. The same UI chat, report and draft routes will use the selected provider. Alternately set `WORKFORCE_AI_PROVIDER=openai` with `OPENAI_API_KEY` and optionally `OPENAI_MODEL`, or `WORKFORCE_AI_PROVIDER=xai` with `XAI_API_KEY` and optionally `XAI_MODEL`. Provider selection is server-only, with no automatic fallback or arbitrary endpoint URLs. Missing credentials/failed provider requests return 503. A single request has a 30-second timeout and a 2048-token output budget; usage quotas and fees remain provider/account dependent.
-
-Run `python -m unittest backend.test_ai -v` for mocked provider contract and authenticated endpoint checks. These are not proof of real provider connectivity or model quality; a live smoke test using a fresh key is still required. Do not send actual employee or payroll data.
-
-## Verify
-
-```
-python -m unittest backend.test_api -v
-cd frontend
-npm test
-npm run build:connected
-```
-
-The connected browser smoke also passed against a real local Uvicorn server and Vite proxy: sign-in, employee-only navigation, persisted check-in, payroll view, logout, HR directory and live analytics. To repeat on a fresh isolated fixture, run `WORKFORCE_SEED_PASSWORD` in the test environment and `node tests/connected-smoke.mjs` from frontend (with Playwright Chromium installed).
-
-The seven Python integration test methods exercise many HTTP assertions: credential validation, scoped data, forbidden cross-account access, logout, role-escalation rejection, employee CRUD, duplicate clock-in/out, leave conflicts, correction approval, duplicate payroll, review/approval, PDF ownership, analytics, AI failure handling, ML availability, and restart persistence. After trained model artifacts exist, both actual inference endpoints are exercised too.
-
-## Remaining release gates
-
-Live MongoDB/Atlas replica-set and PostgreSQL migration verification; production identity provisioning, rate limiting, TLS, secret rotation, retention and backups; review leave/payroll rules; run comprehensive connected-browser regression tests. No AWS deployment or main/develop merge was performed. Use only test data until all security and payroll policy gates are reviewed.
-
-
-## Local verification on 2026-12-29
-
-See [LOCAL_QA.md](LOCAL_QA.md) for executed checks, limitations and the connected browser regression command. Backend requirements now include the ML module's pinned dependencies so the documented training commands have matplotlib and compatible scikit-learn installed. On Windows with PowerShell script execution disabled, use `npm.cmd` in place of `npm`.
+PostgreSQL tests create randomly named workforce_qa_*_dev databases and remove only those databases. Tests cover the existing workflows plus migrations, backups, precise money, concurrent duplicate payroll, department/account permissions, archival, session expiry, shared rate limits, report isolation and quoted SQL parameter input. Existing module tests run from their documented module directories. No live Groq call occurs in Python unit tests.
