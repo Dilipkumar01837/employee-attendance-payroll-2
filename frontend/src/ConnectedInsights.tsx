@@ -7,6 +7,15 @@ export function ConnectedInsights({ module }: { module: InsightModule }) {
   const [reportKind, setReportKind] = useState('attendance')
   const [dept, setDept] = useState('All departments')
   const [month, setMonth] = useState('')
+  const peopleById = new Map(data.people.map((person) => [person.id, person]))
+  const eligibleMonths = Object.entries(
+    data.slips.reduce<Record<string, number>>((counts, slip) => {
+      if (slip.status === 'Approved' && (dept === 'All departments' || peopleById.get(slip.person)?.dept === dept))
+        counts[slip.month] = (counts[slip.month] ?? 0) + 1
+      return counts
+    }, {}),
+  ).filter(([, count]) => count >= 3).map(([value]) => value).sort().reverse()
+  const selectedMonth = eligibleMonths.includes(month) ? month : (eligibleMonths[0] ?? '')
   const [saved, setSaved] = useState<{ id: string; created_at: string; kind: string }[]>([])
   useEffect(() => {
     if (module === 'reports')
@@ -104,7 +113,7 @@ export function ConnectedInsights({ module }: { module: InsightModule }) {
                 ? await api<{ response: string }>('/ai/chat', 'POST', { question })
                 : module === 'reports'
                   ? reportKind === 'payroll'
-                    ? await api<{ report: string }>('/ai/payroll-summary', 'POST', { dept, month })
+                    ? await api<{ report: string }>('/ai/payroll-summary', 'POST', { dept, month: selectedMonth })
                     : await api<{ report: string }>('/ai/report', 'POST')
                   : await api<{ draft: string }>('/ai/draft', 'POST', {
                       content_type: kind,
@@ -148,16 +157,23 @@ export function ConnectedInsights({ module }: { module: InsightModule }) {
                   </select>
                 </label>
                 <label>
-                  Payroll month
-                  <input
+                  Approved payroll month
+                  <select
                     required
-                    type="month"
-                    value={month}
+                    value={selectedMonth}
                     onChange={(e) => setMonth(e.target.value)}
-                  />
+                  >
+                    {eligibleMonths.length === 0 && <option value="">No eligible months</option>}
+                    {eligibleMonths.map((value) => <option key={value} value={value}>{value}</option>)}
+                  </select>
                 </label>
               </div>
             )}
+            {reportKind === 'payroll' && <small>
+              {selectedMonth
+                ? 'Only months with at least three approved statements are shown.'
+                : 'This department needs at least three approved statements in one month.'}
+            </small>}
           </>
         )}
         {module === 'drafts' && (
@@ -177,7 +193,7 @@ export function ConnectedInsights({ module }: { module: InsightModule }) {
             />
           </label>
         )}
-        <button className="primary" disabled={busy}>
+        <button className="primary" disabled={busy || (module === 'reports' && reportKind === 'payroll' && !selectedMonth)}>
           {busy ? 'Working…' : module === 'reports' ? 'Generate report' : 'Submit'}
         </button>
       </form>
